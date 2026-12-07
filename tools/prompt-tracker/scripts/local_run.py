@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from brightdata import atomic_json, output_lock, run_cohort
 from run import digest, manifest_for, now
-from score import main as score, read_workspace
+from score import read_workspace, run_scoring
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / '.data'
@@ -99,10 +99,19 @@ def advance(project, state, node):
             save(status='Ready to review', lastSuccessAt=now(), message='Answers saved. Review them in Answer evidence.')
             return
     if state['phase'] == 'score':
-        score(['--project', project, '--config', str(directory / 'scorers.json'),
-               '--output', str(directory / 'scores'), '--env', str(env),
-               '--database', str(DATA / 'workspace.sqlite'), '--local-run-id', state['id']])
-        save(status='Ready to review', lastSuccessAt=now(), message='Answers saved. Review the results in Answer evidence.')
+        held, unfinished = run_scoring([
+            '--project', project, '--config', str(directory / 'scorers.json'),
+            '--output', str(directory / 'scores'), '--env', str(env),
+            '--database', str(DATA / 'workspace.sqlite'), '--local-run-id', state['id'],
+        ])
+        if unfinished:
+            save(status='Needs review', message=NEXT_STEPS['score'])
+            return
+        if held:
+            message = f'Answers saved. Automatic scoring held {held} of them. Review those answers manually.'
+        else:
+            message = 'Answers saved. Review the results in Answer evidence.'
+        save(status='Ready to review', lastSuccessAt=now(), message=message)
 
 
 def main(argv=None):

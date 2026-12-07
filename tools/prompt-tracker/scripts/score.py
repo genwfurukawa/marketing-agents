@@ -170,7 +170,7 @@ class Scorer:
         return task
 
 
-def main(argv=None):
+def run_scoring(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--project', required=True); parser.add_argument('--config', required=True)
     parser.add_argument('--output', required=True); parser.add_argument('--env')
@@ -205,7 +205,7 @@ def main(argv=None):
         jobs.append({'answerId': answer['id'], 'projectId': args.project, 'pair': pair, 'context': context})
     print(f'{len(jobs)} Comparison answers; at most {config["maxRequests"]} paid HTTP requests; five workers. No automatic retries.')
     if args.dry_run or not jobs:
-        return
+        return 0, False
     output = Path(args.output); output.mkdir(parents=True, exist_ok=True)
     identity = digest({'version': VERSION, 'jobs': jobs, 'jevModel': config['jevModel'], 'openaiModel': config['openaiModel']})[:24]
     with output_lock(output):
@@ -217,8 +217,16 @@ def main(argv=None):
                 scorer.stop.set()
         applied, skipped = apply_suggestions(args.database, args.project, artifacts)
     print(f'Saved {applied} suggestions; {skipped} changed inputs skipped. Refresh the dashboard and review suggestions in Answer evidence.')
-    print('Task status: '+', '.join(f'{status}={sum(a["status"]==status for a in artifacts)}' for status in ('Scored','Hold','SubmissionUnknown','Pending','JevDone')))
-    if any(a['status'] != 'Scored' for a in artifacts) or skipped:
+    counts = {status: sum(a['status'] == status for a in artifacts)
+              for status in ('Scored', 'Hold', 'SubmissionUnknown', 'Pending', 'JevDone')}
+    print('Task status: ' + ', '.join(f'{status}={count}' for status, count in counts.items()))
+    unfinished = bool(skipped or counts['Scored'] + counts['Hold'] != len(artifacts))
+    return counts['Hold'], unfinished
+
+
+def main(argv=None):
+    held, unfinished = run_scoring(argv)
+    if held or unfinished:
         raise SystemExit(1)
 
 
