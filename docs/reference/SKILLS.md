@@ -1,10 +1,25 @@
 # Skills
 
-All 28 skills, grouped by purpose. Skills are composable, reusable units
+All 38 skills, grouped by purpose. Skills are composable, reusable units
 invoked via the Skill tool. Files live in `.claude/skills/{name}/SKILL.md`
 for Claude Code auto-discovery. Each skill folder may contain `evals/`,
 `scripts/`, `assets/`, and templates — these stay co-located with the
 skill.
+
+## AI Visibility Audit (start with `/ai-visibility-audit`, guide in `audit/README.md`)
+
+| Skill | Purpose | Inputs / Outputs |
+|-------|---------|------------------|
+| [ai-visibility-audit](.claude/skills/ai-visibility-audit/SKILL.md) | Walks the whole audit in order and resumes where you left off | Brand profile → the audit folder |
+| [audit-questions](.claude/skills/audit-questions/SKILL.md) | 25 buyer questions in five groups | Profile → questions.csv |
+| [audit-run](.claude/skills/audit-run/SKILL.md) | Ask each question per engine, log named / linked / top source, score | Questions → citation-map.csv, scorecard.md |
+| [audit-classify](.claude/skills/audit-classify/SKILL.md) | Who holds your slot: rival, best-X list, how-to, review/community, with plays | Citation map → winner_type, classify.md |
+| [audit-gap](.claude/skills/audit-gap/SKILL.md) | Winning page vs yours on checks C1 to C8 | Question + two URLs → gaps.md |
+| [audit-cluster](.claude/skills/audit-cluster/SKILL.md) | Group lost questions one page could win | Citation map → clusters.md |
+| [audit-site-check](.claude/skills/audit-site-check/SKILL.md) | The 25-point checklist on your site | Site → site-check.csv |
+| [audit-fixes](.claude/skills/audit-fixes/SKILL.md) | Rank fixes by questions affected x winnable x effort | Audit files → fixes.csv, summary.md |
+| [audit-checker](.claude/skills/audit-checker/SKILL.md) | Different model checks the summary against the map | Summary + map → checker.md (PASS/FAIL) |
+| [audit-remeasure](.claude/skills/audit-remeasure/SKILL.md) | Same questions 30 days later, report the change | New run → remeasure-DATE.md |
 
 ## AEO Suite (citation-optimized content)
 

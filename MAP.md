@@ -46,7 +46,7 @@ Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).
 |---|---|---|
 | `compound` | L1 | [`.claude/skills/compound/SKILL.md`](.claude/skills/compound/SKILL.md) |
 
-## `sm-aeo`  (15 agents)
+## `sm-aeo`  (25 agents)
 
 **CAPTURE**
 
@@ -55,6 +55,14 @@ Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).
 | `aeo-engine-scan` | L4 | [`.claude/skills/aeo-engine-scan/SKILL.md`](.claude/skills/aeo-engine-scan/SKILL.md) |
 | `ai-content-architect-agent` | L1 | [`.claude/agents/ai-content-architect-agent.md`](.claude/agents/ai-content-architect-agent.md) |
 | `ai-crawler-audit-agent` | L1 | [`.claude/agents/ai-crawler-audit-agent.md`](.claude/agents/ai-crawler-audit-agent.md) |
+| `ai-visibility-audit` | L1 | [`.claude/skills/ai-visibility-audit/SKILL.md`](.claude/skills/ai-visibility-audit/SKILL.md) |
+| `audit-classify` | L1 | [`.claude/skills/audit-classify/SKILL.md`](.claude/skills/audit-classify/SKILL.md) |
+| `audit-cluster` | L1 | [`.claude/skills/audit-cluster/SKILL.md`](.claude/skills/audit-cluster/SKILL.md) |
+| `audit-fixes` | L1 | [`.claude/skills/audit-fixes/SKILL.md`](.claude/skills/audit-fixes/SKILL.md) |
+| `audit-gap` | L1 | [`.claude/skills/audit-gap/SKILL.md`](.claude/skills/audit-gap/SKILL.md) |
+| `audit-questions` | L2 | [`.claude/skills/audit-questions/SKILL.md`](.claude/skills/audit-questions/SKILL.md) |
+| `audit-run` | L2 | [`.claude/skills/audit-run/SKILL.md`](.claude/skills/audit-run/SKILL.md) |
+| `audit-site-check` | L1 | [`.claude/skills/audit-site-check/SKILL.md`](.claude/skills/audit-site-check/SKILL.md) |
 | `cited-page-teardown` | L1 | [`.claude/skills/cited-page-teardown/SKILL.md`](.claude/skills/cited-page-teardown/SKILL.md) |
 | `gap-to-content-mapper-agent` | L1 | [`.claude/agents/gap-to-content-mapper-agent.md`](.claude/agents/gap-to-content-mapper-agent.md) |
 
@@ -72,6 +80,7 @@ Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).
 |---|---|---|
 | `aeo-checker` | L1 | [`.claude/skills/aeo-checker/SKILL.md`](.claude/skills/aeo-checker/SKILL.md) |
 | `aeo-cross-model-reviewer` | L1 | [`.claude/agents/aeo-cross-model-reviewer.md`](.claude/agents/aeo-cross-model-reviewer.md) |
+| `audit-checker` | L1 | [`.claude/skills/audit-checker/SKILL.md`](.claude/skills/audit-checker/SKILL.md) |
 
 **SHIP**
 
@@ -82,6 +91,12 @@ Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).
 | `entity-authority-agent` | L2 | [`.claude/agents/entity-authority-agent.md`](.claude/agents/entity-authority-agent.md) |
 | `knowledge-graph-builder` | L2 | [`.claude/skills/knowledge-graph-builder/SKILL.md`](.claude/skills/knowledge-graph-builder/SKILL.md) |
 | `topical-authority-linker` | L2 | [`.claude/skills/topical-authority-linker/SKILL.md`](.claude/skills/topical-authority-linker/SKILL.md) |
+
+**IMPROVE**
+
+| Agent | Level | Path |
+|---|---|---|
+| `audit-remeasure` | L2 | [`.claude/skills/audit-remeasure/SKILL.md`](.claude/skills/audit-remeasure/SKILL.md) |
 
 ## `sm-social`  (10 agents)
 

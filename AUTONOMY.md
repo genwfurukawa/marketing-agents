@@ -1,6 +1,6 @@
 # The Autonomy Ladder, scored
 
-**53 of 55 agents in this repo are L1 or L2.** That is 96 percent
+**63 of 65 agents in this repo are L1 or L2.** That is 97 percent
 of the work still needing a human to decide or to ship.
 
 Every vendor in this category implies L4. This is what a real production
@@ -12,8 +12,8 @@ Regenerate this file yourself: `python3 scripts/score_autonomy.py > AUTONOMY.md`
 
 | Level | Name | Count | Share |
 |---|---|---|---|
-| **L1** | Suggests | 23 | 42% |
-| **L2** | Drafts | 30 | 55% |
+| **L1** | Suggests | 30 | 46% |
+| **L2** | Drafts | 33 | 51% |
 | **L3** | Ships with approval | 1 | 2% |
 | **L4** | Autonomous | 1 | 2% |
 
@@ -36,7 +36,15 @@ determine whether the output is worth anything.
 | `aeo-engine-scan` | L4 | Runs one query bank across engines on a schedule, returns a presence map |
 | `ai-content-architect-agent` | L1 | Proposes site architecture and internal linking plans |
 | `ai-crawler-audit-agent` | L1 | Flags blocked bots and missing files. The fix is a separate step. |
+| `ai-visibility-audit` | L1 | Walks the AI visibility audit step by step. Measures and recommends, changes nothing. |
 | `audience-question-miner-agent` | L1 | Finds real buyer questions. Does not decide which to answer. |
+| `audit-classify` | L1 | Tags who holds each lost slot and suggests the play. Decides nothing. |
+| `audit-cluster` | L1 | Proposes which lost questions one page could win. |
+| `audit-fixes` | L1 | Ranks fixes by questions affected x winnable x effort. The user owns the list. |
+| `audit-gap` | L1 | Compares the winning page with yours, check by check. Edits nothing. |
+| `audit-questions` | L2 | Drafts the 25 buyer questions. The user approves the set before it runs. |
+| `audit-run` | L2 | Logs named, linked and top source per answer and scores the run. The user reads the numbers. |
+| `audit-site-check` | L1 | Runs the 25 checks on your site and reports yes or no with evidence. |
 | `cited-page-teardown` | L1 | Explains why a competitor page wins a citation. Changes nothing. |
 | `competitor-analysis-agent` | L1 | Surfaces competitor positioning and gaps for a human to weigh |
 | `gap-to-content-mapper-agent` | L1 | Maps gaps to content types and priorities for review |
@@ -84,6 +92,7 @@ determine whether the output is worth anything.
 |---|---|---|
 | `aeo-checker` | L1 | Flags structural failures. A gate that auto-approves is not a gate. |
 | `aeo-cross-model-reviewer` | L1 | Checks a draft against several models before it ships |
+| `audit-checker` | L1 | A different model checks the audit summary against the citation map. Flags, never edits. |
 | `brand-consistency-reviewer` | L1 | Flags brand inconsistency across a set of artifacts |
 | `conversion-reviewer` | L1 | Flags conversion weaknesses in a draft |
 | `voice-validator` | L1 | Flags voice violations against BRAND.md |
@@ -104,6 +113,7 @@ determine whether the output is worth anything.
 
 | Agent | Level | Why |
 |---|---|---|
+| `audit-remeasure` | L2 | Re-runs the same questions monthly and drafts what changed. The user decides what it means. |
 | `compound` | L1 | Proposes how a lesson should change the system |
 | `youtube-analytics-retro` | L1 | Reports what performed and proposes what it means |
 | `youtube-competitor-research` | L1 | Reports competitor performance patterns |

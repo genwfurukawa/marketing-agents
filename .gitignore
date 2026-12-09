@@ -4,3 +4,6 @@ __pycache__/
 results/
 .DS_Store
 .gstack/
+
+# Your AI visibility audits stay local
+audits/

@@ -12,7 +12,9 @@ from score_autonomy import SCORES, STAGES
 # Which loop each agent belongs to. An agent can serve more than one loop; it is
 # listed under the one that owns its clock.
 LOOP = {
-    "sm-aeo": {"aeo-checker","aeo-engine-scan","aeo-injector","aeo-page-generator",
+    "sm-aeo": {"ai-visibility-audit","audit-questions","audit-run","audit-classify","audit-gap",
+               "audit-cluster","audit-site-check","audit-fixes","audit-checker","audit-remeasure",
+               "aeo-checker","aeo-engine-scan","aeo-injector","aeo-page-generator",
                "ai-crawler-fix","ai-crawler-audit-agent","schema-generator",
                "cited-page-teardown","topical-authority-linker","knowledge-graph-builder",
                "community-seeding","entity-authority-agent","aeo-cross-model-reviewer",

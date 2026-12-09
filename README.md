@@ -69,6 +69,21 @@ Open it in [Claude Code](https://claude.com/claude-code), then work through
 `brain/` first. Building the Brain before you generate anything is the whole point.
 Skipping to `loops/` gets you the same generic output you already have.
 
+## Run an AI visibility audit
+
+Want to know where you show up when buyers ask ChatGPT and Perplexity, and what to
+fix first? That runs on its own, no Brain needed. Clone the repo, open Claude Code
+in it, and type:
+
+```
+/ai-visibility-audit
+```
+
+It walks nine steps: write 25 buyer questions, run them and log who gets named and
+linked, classify who holds each slot, compare their page with yours, cluster the
+losses, run the 25-point site check, rank the fixes, check the summary with a
+different model, and re-measure in 30 days. The guide is [`audit/README.md`](audit/README.md).
+
 ## The Autonomy Ladder
 
 Every agent in this repo is tagged L1 to L4, because "AI agent" on its own tells you

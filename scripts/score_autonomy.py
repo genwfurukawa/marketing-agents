@@ -12,6 +12,14 @@ Usage:  python3 scripts/score_autonomy.py > AUTONOMY.md
 # L1 Suggests | L2 Drafts | L3 Ships with approval | L4 Autonomous
 SCORES = {
     # CAPTURE
+    "ai-visibility-audit":         ("CAPTURE",    1, "Walks the AI visibility audit step by step. Measures and recommends, changes nothing."),
+    "audit-questions":             ("CAPTURE",    2, "Drafts the 25 buyer questions. The user approves the set before it runs."),
+    "audit-run":                   ("CAPTURE",    2, "Logs named, linked and top source per answer and scores the run. The user reads the numbers."),
+    "audit-classify":              ("CAPTURE",    1, "Tags who holds each lost slot and suggests the play. Decides nothing."),
+    "audit-gap":                   ("CAPTURE",    1, "Compares the winning page with yours, check by check. Edits nothing."),
+    "audit-cluster":               ("CAPTURE",    1, "Proposes which lost questions one page could win."),
+    "audit-site-check":            ("CAPTURE",    1, "Runs the 25 checks on your site and reports yes or no with evidence."),
+    "audit-fixes":                 ("CAPTURE",    1, "Ranks fixes by questions affected x winnable x effort. The user owns the list."),
     "aeo-engine-scan":             ("CAPTURE",    4, "Runs one query bank across engines on a schedule, returns a presence map"),
     "cited-page-teardown":         ("CAPTURE",    1, "Explains why a competitor page wins a citation. Changes nothing."),
     "competitor-analysis-agent":   ("CAPTURE",    1, "Surfaces competitor positioning and gaps for a human to weigh"),
@@ -45,6 +53,7 @@ SCORES = {
     "insight-object-builder":      ("BUILD",  2, "Builds reusable insight objects from captured material"),
     "content-refresh-agent":       ("BUILD",  2, "Drafts updates to decaying content"),
     # APPROVE
+    "audit-checker":               ("APPROVE",  1, "A different model checks the audit summary against the citation map. Flags, never edits."),
     "aeo-checker":                 ("APPROVE",  1, "Flags structural failures. A gate that auto-approves is not a gate."),
     "voice-validator":             ("APPROVE",  1, "Flags voice violations against BRAND.md"),
     "brand-consistency-reviewer":  ("APPROVE",  1, "Flags brand inconsistency across a set of artifacts"),
@@ -59,6 +68,7 @@ SCORES = {
     "youtube-seo-agent":           ("SHIP",    2, "Drafts titles, descriptions and tags"),
     "youtube-publish-agent":       ("SHIP",    3, "Publishes on approval. The human is a gate, not an editor."),
     # IMPROVE
+    "audit-remeasure":             ("IMPROVE", 2, "Re-runs the same questions monthly and drafts what changed. The user decides what it means."),
     "youtube-analytics-retro":     ("IMPROVE", 1, "Reports what performed and proposes what it means"),
     "youtube-competitor-research": ("IMPROVE", 1, "Reports competitor performance patterns"),
     "youtube-idea-validation":     ("IMPROVE", 1, "Validates an idea against observed demand"),
