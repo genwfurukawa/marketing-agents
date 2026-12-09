@@ -43,13 +43,17 @@ Where the campaign folder goes is the user's call. Default:
 
 ### 1. Normalize the transcript
 
+Run from the marketing-agents root (or use the absolute path to the script):
+
 ```bash
 python3 .claude/skills/repurpose-capture/scripts/normalize_transcript.py <transcript> <campaign>
 ```
 
 Writes `transcript.json` (segments in seconds, plus word timings when the input
 has them) and `transcript.txt` (`[MM:SS] Speaker: text`, the file you read).
-It prints speaker counts. Check them: a call with one speaker label for two
+Segments are merged into readable blocks, so they are too coarse to cut clips
+on. Zoom VTT has no word timings; the video skills get word times from
+whisper (`repurpose-longform/scripts/longform.py words`). It prints speaker counts. Check them: a call with one speaker label for two
 people needs the user to say who is who.
 
 Write `source.json` with absolute paths to every file you were given:
@@ -62,16 +66,24 @@ Write `source.json` with absolute paths to every file you were given:
 
 Read `transcript.txt` start to finish. Find where the real content starts
 (after "can everyone hear me") and ends (before goodbyes). Ask the user whether
-Q&A and other speakers are in or out. Write `range.json`:
+Q&A and other speakers are in or out. Write `range.json`, then re-run the normalizer so it also writes
+`transcript-talk.txt`: the talk range only, without excluded spans or
+excluded speakers. Show that file on screen and give it to checkers;
+`transcript.txt` still holds the whole call, names included. `range.json`:
 
 ```json
-{"talk_start": 177, "talk_end": 2330, "exclude": [[1205, 1260]], "notes": "Q&A excluded at user's request"}
+{"talk_start": 95, "talk_end": 1840, "exclude": [[1205, 1260]], "exclude_speakers": ["Attendee Name"], "notes": "Q&A excluded at user's request"}
 ```
 
 ### 3. Pull facts
 
 Every number, named result, date, price and quote that could appear in public
 copy becomes a numbered fact in `facts.md`:
+
+Drafts reference facts with a fact map in a header comment, not inline, so a
+reader cannot tell sourced lines from unsourced ones by looking:
+`<!-- facts: "23 of 25" = F1; "cited on 3" = F2 -->`. A number with no fact
+is written `[NEEDS SOURCE]` in the text.
 
 ```markdown
 F1. Brand X is named in 23 of 25 ChatGPT answers to category questions.
@@ -151,7 +163,7 @@ build skill runs.
 ## Rules
 
 - Quotes are verbatim from the transcript, fixed only for filler words
-  (um, uh, like) and false starts. Never improve what someone said.
+  (um, uh, like), false starts and stutters ("the, the"). Never improve what someone said.
 - No em dashes. None of: seamless, powerful, cutting-edge, unlock, supercharge,
   leverage, AI-powered, revolutionize.
 - This skill never writes public copy. Titles here are working titles.

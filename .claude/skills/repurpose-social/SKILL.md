@@ -29,7 +29,7 @@ checklist page) and its URL, or confirm there is none.
 | # | Post | Moment type | Format | Built with |
 |---|---|---|---|---|
 | 1 | Anchor | `hook` | Text + one image (stat card or frame) | `linkedin-post-writer` |
-| 2 | How it works | `step` x 5 to 8 | Carousel (document post) | `carousel-agent` |
+| 2 | How it works | `step` x 5 to 8 | Carousel (document post) | `carousel-agent` (`.claude/agents/carousel-agent.md`) |
 | 3 | Lesson | `story` or `question` | Text, optionally with a Short | `linkedin-post-writer` |
 
 Extra formats, when the user asks:

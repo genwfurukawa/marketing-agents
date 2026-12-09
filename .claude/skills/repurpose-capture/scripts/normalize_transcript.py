@@ -11,7 +11,9 @@ Reads any of:
 Writes <campaign>/transcript.json:
   {"source": "...", "segments": [{"start", "end", "speaker", "text"}], "words": [...]}
 and <campaign>/transcript.txt (one line per segment, "[MM:SS] Speaker: text"),
-which is what the model reads when it builds the moment map.
+which is what the model reads when it builds the moment map. When
+<campaign>/range.json exists, also writes transcript-talk.txt: the talk range
+only, minus excluded spans and excluded speakers (safe to show or share).
 
 Usage:
   normalize_transcript.py <transcript-file> <campaign-dir> [--merge-gap 1.5]
@@ -173,6 +175,26 @@ def main():
         for s in segs:
             who = f"{s['speaker']}: " if s["speaker"] else ""
             f.write(f"[{mmss(s['start'])}] {who}{s['text']}\n")
+
+    # With range.json present, also write the talk-only file: inside the talk
+    # range, outside excluded spans, without excluded speakers. Show this one.
+    rp = os.path.join(a.campaign, "range.json")
+    if os.path.exists(rp):
+        rng = json.load(open(rp))
+        lo, hi = rng.get("talk_start", 0), rng.get("talk_end", 1e12)
+        spans = rng.get("exclude", [])
+        drop = set(rng.get("exclude_speakers", []))
+        kept = 0
+        with open(os.path.join(a.campaign, "transcript-talk.txt"), "w") as f:
+            for s in segs:
+                if s["end"] <= lo or s["start"] >= hi or s["speaker"] in drop:
+                    continue
+                if any(s["start"] >= e0 and s["end"] <= e1 for e0, e1 in spans):
+                    continue
+                who = f"{s['speaker']}: " if s["speaker"] else ""
+                f.write(f"[{mmss(s['start'])}] {who}{s['text']}\n")
+                kept += 1
+        print(f"transcript-talk.txt: {kept} segments inside the talk range")
 
     speakers = {}
     for s in segs:

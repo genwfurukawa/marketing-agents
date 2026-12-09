@@ -39,9 +39,10 @@ Needs `moments.json`, `facts.md`, `chapters.md` and `questions.md` from
 
 1. **Map moments to emails.** Propose which moment leads each email. Confirm
    with the user.
-2. **Draft with `email-agent`.** Pass the moment, the quote, the fact IDs and
-   the links. For each email write 3 subject lines (a specific one, a question,
-   a number from `facts.md`) and preview text.
+2. **Draft with `email-agent` (`.claude/agents/email-agent.md`).** Pass the moment, the quote, the fact IDs and
+   the links. For each email write 3 subject lines (a specific one, a number from
+   `facts.md`, and a plain statement of the finding; a question only if
+   `brain/BRAND.md` allows question hooks) and preview text.
 3. **Half-answered questions.** If `questions.md` has one, the newsletter is a
    good place to answer it fully. Ask the user for the full answer; do not
    make one up from general knowledge.

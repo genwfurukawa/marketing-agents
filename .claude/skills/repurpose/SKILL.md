@@ -73,7 +73,10 @@ Ask, in one message (skip anything the settings file already answers):
 
 Check `brain/CONTEXT.md`, `brain/BRAND.md` and `brain/ICP.md` exist. If they do
 not, stop and build them first (`/build-brand-brain`). Say why: every draft
-reads them, and nothing downstream beats them.
+reads them, and nothing downstream beats them. If the user wants a first run
+anyway, use what they point you to (a voice guide, their best posts, their
+site's about page), say in the campaign README which file stood in for each
+Brain file, and mark the drafts `VOICE: PROVISIONAL`.
 
 ## Stage 1: CAPTURE
 
@@ -115,10 +118,14 @@ draft:
    `[NEEDS SOURCE]`. Any hit fails the draft back to its build skill.
 2. **Voice:** `voice-validator` against `brain/BRAND.md`.
 3. **Source and fabrication, cross-model.** A checker on a different model
-   family from the writer (`aeo-cross-model-reviewer` for pages; the same
+   family from the writer (`aeo-cross-model-reviewer` (`.claude/agents/aeo-cross-model-reviewer.md`) for pages; the same
    instructions for posts and emails) reads each draft with only `facts.md`
    and `transcript.txt`. It lists every number, name and quote and marks each
-   SUPPORTED or NOT FOUND. One NOT FOUND fails the draft.
+   SUPPORTED or NOT FOUND. One NOT FOUND fails the draft. If no model from
+   another family is available (no API key, tool blocked), do not run the
+   check on the writer's model: mark the gate PENDING, save the checker
+   prompt to `approve/checker-prompt.md` for the user to paste into another
+   model, and mark no draft READY.
 4. **Fit and risk:** `gates/fit.md`, `gates/risk.md`. Anything naming another
    company, a customer or a person on the call is flagged for a named human.
 
@@ -153,7 +160,9 @@ The user posts, sends, uploads and deploys. If a posting tool is connected
 
 ## Stage 4: IMPROVE
 
-- Append a row to `ledger/LEDGER.md` for each asset that ships: date, artifact,
+- Write a row per asset with status `staged` when the user approves it, and
+  change it to `shipped` with the date when it goes live. Only `shipped` rows
+  count. Append them to `ledger/LEDGER.md` for each asset that ships: date, artifact,
   where, gate result. Leave hours and results empty until they are measured.
 - Every edit the user makes to a draft is a lesson. Run `compound` on it so the
   next run does not repeat the mistake.
