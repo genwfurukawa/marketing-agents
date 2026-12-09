@@ -64,6 +64,16 @@ SCORES = {
     "youtube-idea-validation":     ("IMPROVE", 1, "Validates an idea against observed demand"),
     # IMPROVE
     "compound":                    ("IMPROVE",    1, "Proposes how a lesson should change the system"),
+    # REPURPOSE (one recorded call into every asset)
+    "repurpose":                   ("BUILD",      2, "Runs capture, build and gates on one call. Stops for a human three times. Ships nothing."),
+    "repurpose-capture":           ("CAPTURE",    2, "Drafts the moment map and facts file from a call transcript"),
+    "repurpose-longform":          ("BUILD",      2, "Renders an edited long-form cut. A human watches it before upload."),
+    "repurpose-shorts":            ("BUILD",      2, "Renders captioned Shorts from chosen moments. Never posts."),
+    "repurpose-youtube":           ("BUILD",      2, "Drafts title, description and thumbnail brief. Never uploads."),
+    "repurpose-site":              ("BUILD",      2, "Drafts a blog post, AEO page and FAQ from a call. Never publishes."),
+    "repurpose-social":            ("BUILD",      2, "Drafts a post series, carousel and stat cards. Never posts."),
+    "repurpose-email":             ("BUILD",      2, "Drafts recap, newsletter and nurture emails. Never sends."),
+    "repurpose-podcast":           ("BUILD",      2, "Renders an episode file and metadata. Never publishes."),
 }
 
 STAGES = ["CAPTURE", "BUILD", "APPROVE", "SHIP", "IMPROVE"]

@@ -127,3 +127,24 @@ Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).
 | `positioning-agent` | L1 | [`.claude/agents/positioning-agent.md`](.claude/agents/positioning-agent.md) |
 | `prospect-scorecard-agent` | L1 | [`.claude/agents/prospect-scorecard-agent.md`](.claude/agents/prospect-scorecard-agent.md) |
 
+## `repurpose`  (9 agents)
+
+**CAPTURE**
+
+| Agent | Level | Path |
+|---|---|---|
+| `repurpose-capture` | L2 | [`.claude/skills/repurpose-capture/SKILL.md`](.claude/skills/repurpose-capture/SKILL.md) |
+
+**BUILD**
+
+| Agent | Level | Path |
+|---|---|---|
+| `repurpose` | L2 | [`.claude/skills/repurpose/SKILL.md`](.claude/skills/repurpose/SKILL.md) |
+| `repurpose-email` | L2 | [`.claude/skills/repurpose-email/SKILL.md`](.claude/skills/repurpose-email/SKILL.md) |
+| `repurpose-longform` | L2 | [`.claude/skills/repurpose-longform/SKILL.md`](.claude/skills/repurpose-longform/SKILL.md) |
+| `repurpose-podcast` | L2 | [`.claude/skills/repurpose-podcast/SKILL.md`](.claude/skills/repurpose-podcast/SKILL.md) |
+| `repurpose-shorts` | L2 | [`.claude/skills/repurpose-shorts/SKILL.md`](.claude/skills/repurpose-shorts/SKILL.md) |
+| `repurpose-site` | L2 | [`.claude/skills/repurpose-site/SKILL.md`](.claude/skills/repurpose-site/SKILL.md) |
+| `repurpose-social` | L2 | [`.claude/skills/repurpose-social/SKILL.md`](.claude/skills/repurpose-social/SKILL.md) |
+| `repurpose-youtube` | L2 | [`.claude/skills/repurpose-youtube/SKILL.md`](.claude/skills/repurpose-youtube/SKILL.md) |
+

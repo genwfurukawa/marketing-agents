@@ -1,6 +1,6 @@
 # The Autonomy Ladder, scored
 
-**44 of 46 agents in this repo are L1 or L2.** That is 96 percent
+**53 of 55 agents in this repo are L1 or L2.** That is 96 percent
 of the work still needing a human to decide or to ship.
 
 Every vendor in this category implies L4. This is what a real production
@@ -12,8 +12,8 @@ Regenerate this file yourself: `python3 scripts/score_autonomy.py > AUTONOMY.md`
 
 | Level | Name | Count | Share |
 |---|---|---|---|
-| **L1** | Suggests | 23 | 50% |
-| **L2** | Drafts | 21 | 46% |
+| **L1** | Suggests | 23 | 42% |
+| **L2** | Drafts | 30 | 55% |
 | **L3** | Ships with approval | 1 | 2% |
 | **L4** | Autonomous | 1 | 2% |
 
@@ -47,6 +47,7 @@ determine whether the output is worth anything.
 | `original-research-designer` | L1 | Designs a study. Running it is a human commitment. |
 | `positioning-agent` | L1 | Drafts positioning options. Positioning is never auto-adopted. |
 | `prospect-scorecard-agent` | L1 | Scores prospects. Who gets touched stays human. |
+| `repurpose-capture` | L2 | Drafts the moment map and facts file from a call transcript |
 | `topic-deep-dive` | L1 | Researches a topic to inform a brief |
 | `youtube-packaging-first` | L1 | Tests title and thumbnail concepts before production is committed |
 
@@ -64,6 +65,14 @@ determine whether the output is worth anything.
 | `hook-writer-agent` | L2 | Drafts opening lines for a human to choose between |
 | `insight-object-builder` | L2 | Builds reusable insight objects from captured material |
 | `linkedin-post-writer` | L2 | Produces a draft. Never publishes. |
+| `repurpose` | L2 | Runs capture, build and gates on one call. Stops for a human three times. Ships nothing. |
+| `repurpose-email` | L2 | Drafts recap, newsletter and nurture emails. Never sends. |
+| `repurpose-longform` | L2 | Renders an edited long-form cut. A human watches it before upload. |
+| `repurpose-podcast` | L2 | Renders an episode file and metadata. Never publishes. |
+| `repurpose-shorts` | L2 | Renders captioned Shorts from chosen moments. Never posts. |
+| `repurpose-site` | L2 | Drafts a blog post, AEO page and FAQ from a call. Never publishes. |
+| `repurpose-social` | L2 | Drafts a post series, carousel and stat cards. Never posts. |
+| `repurpose-youtube` | L2 | Drafts title, description and thumbnail brief. Never uploads. |
 | `schema-generator` | L2 | Generates structured data markup for review |
 | `storyboard-builder` | L2 | Drafts a storyboard from a script |
 | `youtube-script-agent` | L2 | Drafts a script |
