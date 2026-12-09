@@ -39,10 +39,27 @@ and overlaid (many ffmpeg builds ship without libass or drawtext). A full
 35 minute call takes roughly 12 minutes to cut on a laptop, most of it
 transcription.
 
+## Settings and presets
+
+Before asking anything, read `brain/REPURPOSE.md` if it exists (template:
+`templates/repurpose/REPURPOSE.template.md`). It holds the user's channels and
+counts, their one link and next step, the consent default, the video look and
+spelling fixes. Only ask about what is blank there. If the file does not exist,
+offer to create it from the answers to Stop 1, so the next run asks nothing.
+
+Then pick the preset for this call type from `templates/repurpose/presets/`
+(`webinar.md`, `sales-call.md`, `podcast.md`, or the user's own). The preset
+decides the consent rule, which moment types capture looks for, which assets
+are made by default, and any extra gate checks. It overrides the defaults in
+this file. The user's settings override the preset.
+
+The overview for humans is `docs/repurpose.md`.
+
 ## Stop 1: what are we working with
 
-Ask, in one message:
+Ask, in one message (skip anything the settings file already answers):
 
+0. **The call type.** Webinar, sales call, podcast, or another preset.
 1. **The files.** Paths to the recording, audio, transcript, chat. Zoom cloud
    recordings come as mp4, m4a, `.transcript.vtt`, `.cc.vtt` and a chat txt.
    Fathom and Circleback: export the transcript as text. A transcript alone

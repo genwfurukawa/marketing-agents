@@ -13,6 +13,15 @@ One call in, one campaign folder out. Every other `repurpose-*` skill reads what
 this skill writes, so its job is accuracy, not polish. A moment that is not in
 the transcript does not exist. A number that is not in `facts.md` does not ship.
 
+## Settings and presets
+
+Read `brain/REPURPOSE.md` first if it exists: consent default, campaign folder,
+spelling fixes and names for transcription. Then read the preset for this call
+type in `templates/repurpose/presets/`. The preset can add moment types (a
+sales call adds `objection`, `trigger`, `language`, `proof-gap`; a podcast adds
+`disagreement`, `advice`) and tighten consent. Use the preset's types alongside
+the standard ones below.
+
 ## Input
 
 Ask for whatever is missing, then stop asking:

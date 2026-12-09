@@ -9,6 +9,8 @@ metadata:
 
 Stage: BUILD · Level: L2 · Loop: sm-content
 
+Settings: read `brain/REPURPOSE.md` and the campaign's call-type preset (`templates/repurpose/presets/`) before asking anything. The preset sets the default assets and the consent rule; the settings file sets counts, links, brand and where drafts go.
+
 Moments in, vertical clips out: `<campaign>/video/shorts/NN-slug.mp4` and
 `<campaign>/video/shorts.md`. The agent picks moments and writes the copy. A person
 approves the list of moments before rendering and watches every Short before it posts.

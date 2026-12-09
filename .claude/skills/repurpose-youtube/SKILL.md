@@ -9,6 +9,8 @@ metadata:
 
 Stage: BUILD · Level: L2 · Loop: sm-content
 
+Settings: read `brain/REPURPOSE.md` and the campaign's call-type preset (`templates/repurpose/presets/`) before asking anything. The preset sets the default assets and the consent rule; the settings file sets counts, links, brand and where drafts go.
+
 A recorded call becomes a video people search for when the title names the
 job the viewer is trying to do. The call's best finding goes in the cold open
 and the thumbnail, not necessarily the title.

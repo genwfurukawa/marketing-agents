@@ -9,6 +9,8 @@ metadata:
 
 Stage: BUILD · Level: L2 · Loop: sm-content
 
+Settings: read `brain/REPURPOSE.md` and the campaign's call-type preset (`templates/repurpose/presets/`) before asking anything. The preset sets the default assets and the consent rule; the settings file sets counts, links, brand and where drafts go.
+
 One recording in, one cut out: `<campaign>/video/longform.mp4`, `chapters.txt` and,
 if asked, `end-card.png`. The transcript decides what gets said. The audio decides
 where to cut: every edge is snapped to a measured silence or the quietest 20 ms frame,

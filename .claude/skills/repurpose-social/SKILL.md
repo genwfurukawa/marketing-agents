@@ -9,6 +9,8 @@ metadata:
 
 Stage: BUILD · Level: L2 · Loop: sm-social
 
+Settings: read `brain/REPURPOSE.md` and the campaign's call-type preset (`templates/repurpose/presets/`) before asking anything. The preset sets the default assets and the consent rule; the settings file sets counts, links, brand and where drafts go.
+
 One call usually holds three LinkedIn posts, not ten. Each post carries one
 moment and one ask. The series works because each post points at the same
 resource and the same long-form video.

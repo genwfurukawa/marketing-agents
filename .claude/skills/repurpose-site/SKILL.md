@@ -9,6 +9,8 @@ metadata:
 
 Stage: BUILD · Level: L2 · Loop: sm-content
 
+Settings: read `brain/REPURPOSE.md` and the campaign's call-type preset (`templates/repurpose/presets/`) before asking anything. The preset sets the default assets and the consent rule; the settings file sets counts, links, brand and where drafts go.
+
 The call is the evidence. The site assets are the version a buyer or an AI
 engine can find later. Each asset answers one question a buyer would type.
 
