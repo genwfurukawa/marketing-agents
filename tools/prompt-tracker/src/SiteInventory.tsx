@@ -8,6 +8,9 @@ export default function SiteInventory({project,onProjectChange}:{project:Item;on
  const [domains,setDomains]=useState<Item[]>([]),[pages,setPages]=useState<Item[]>([]),[sources,setSources]=useState<Item[]>([]);
  const [selected,setSelected]=useState(''),[domain,setDomain]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const [competitor,setCompetitor]=useState(project.competitors[0]||''),[competitorDomain,setCompetitorDomain]=useState(''),[sourceFilter,setSourceFilter]=useState('All');
+ const [fetchingSource,setFetchingSource]=useState('');
+ const [sourceError,setSourceError]=useState('');
+ const [renderableSource,setRenderableSource]=useState('');
  const [page,setPage]=useState<Item|null>(null);const dialog=useRef<HTMLDialogElement>(null);
  async function reload(signal?:AbortSignal) {
   const params=new URLSearchParams({project:project.id,...(selected?{domain:selected}:{})});
@@ -40,6 +43,23 @@ export default function SiteInventory({project,onProjectChange}:{project:Item;on
  async function readPage(id:number) {
   try{const response=await fetch('/api/inventory?'+new URLSearchParams({project:project.id,page:String(id)}));const body=await response.json();if(!response.ok)throw Error(body.error);setPage(body.page);}catch(e:any){setError(e.message);}
  }
+ async function fetchSource(url:string,rendered=false) {
+  setFetchingSource(url);setSourceError('');if(!rendered)setRenderableSource('');
+  try {
+   const response=await fetch('/api/inventory?'+new URLSearchParams({project:project.id}),{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceUrl:url,rendered})
+   });
+   const body=await response.json();
+   if(!response.ok){
+    if(body.canRender===true)setRenderableSource(url);
+    throw Error(body.error||'Could not fetch the source page.');
+   }
+   setRenderableSource('');
+   setPage({...body.page,preview:true});
+  } catch(e) {
+   setSourceError(e instanceof Error?e.message:'Could not fetch the source page.');
+  } finally {setFetchingSource('');}
+ }
  return <div className='inventory'>
   {error&&<p role='alert' className='form-error'>{error}</p>}{notice&&<p role='status'>{notice}</p>}
   <div className='summary-strip'><span><b>{domains.reduce((n,d)=>n+d.page_count,0)}</b> saved pages</span><span><b>{domains.reduce((n,d)=>n+d.indexed_count,0)}</b> indexed pages</span><span><b>{sources.length}</b> cited URLs</span></div>
@@ -63,10 +83,15 @@ export default function SiteInventory({project,onProjectChange}:{project:Item;on
   </article>
   <article className='panel settings-panel'><div className='panel-head'><div><h2>Most cited sources</h2><p>All recorded dates and surfaces. Each captured answer counts once per URL. Missing competitor domains can leave citations classified as third-party.</p></div>
    <select aria-label='Source ownership filter' value={sourceFilter} onChange={e=>setSourceFilter(e.target.value)}>{['All','First-party','Competitor','Third-party'].map(x=><option key={x}>{x}</option>)}</select></div>
-   {sources.length?<div className='table-wrap'><table><thead><tr><th>Source URL</th><th>Owner</th><th>Answers citing it</th></tr></thead><tbody>{sources.filter(s=>sourceFilter==='All'||s.kind===sourceFilter).map(s=><tr key={s.url}><td><a href={s.url} target='_blank' rel='noreferrer'>{s.url}</a></td><td>{s.kind}{s.name&&<small>{s.name}</small>}</td><td>{s.count}</td></tr>)}</tbody></table></div>:<p>No citation URLs yet. Collect or import answers to populate this list.</p>}
+   {sourceError&&<p role='alert' className='form-error'>{sourceError}</p>}
+   {sources.length?<div className='table-wrap'><table><thead><tr><th>Source URL</th><th>Owner</th><th>Answers citing it</th><th>Actions</th></tr></thead><tbody>{sources.filter(s=>sourceFilter==='All'||s.kind===sourceFilter).map(s=><tr key={s.url}><td><a href={s.url} target='_blank' rel='noreferrer'>{s.url}</a></td><td>{s.kind}{s.name&&<small>{s.name}</small>}</td><td>{s.count}</td>
+    <td>{s.url.startsWith('https://')&&<button className='button ghost' disabled={!!fetchingSource} onClick={()=>fetchSource(s.url)}>{fetchingSource===s.url?'Fetching…':'Fetch page'}</button>}
+     {renderableSource===s.url&&<button className='button ghost' disabled={!!fetchingSource} onClick={()=>fetchSource(s.url,true)}>Try rendered page (paid)</button>}
+    </td>
+   </tr>)}</tbody></table></div>:<p>No citation URLs yet. Collect or import answers to populate this list.</p>}
   </article>
-  {page&&<dialog ref={dialog} className='inventory-dialog' onClose={()=>setPage(null)}><div className='modal-head'><h2>{page.title||'Saved page'}</h2><button aria-label='Close saved page' onClick={()=>dialog.current?.close()}>×</button></div><div className='evidence-body'>
-   <a href={page.url} target='_blank' rel='noreferrer'>{page.url}</a><p>Fetched: {stamp(page.fetched_at)} · Model: {page.embedding_model||'Not indexed'}</p><p>{page.description}</p><p>Canonical: {page.canonical||'Not declared'} · Robots: {page.robots||'Not declared'}</p><pre>{page.content||'No saved content. Inspect the fetch error in the page list.'}</pre>
+  {page&&<dialog ref={dialog} className='inventory-dialog' onClose={()=>setPage(null)}><div className='modal-head'><h2>{page.title||(page.preview?'Source preview':'Saved page')}</h2><button aria-label='Close page' onClick={()=>dialog.current?.close()}>×</button></div><div className='evidence-body'>
+   <a href={page.url} target='_blank' rel='noreferrer'>{page.url}</a><p>Fetched: {stamp(page.fetched_at)} · {page.preview?'Preview only':page.embedding_model||'Not indexed'}</p><p>{page.description}</p><p>Canonical: {page.canonical||'Not declared'} · Robots: {page.robots||'Not declared'}</p><pre>{page.content||'No saved content. Inspect the fetch error in the page list.'}</pre>
   </div></dialog>}
  </div>;
 }
