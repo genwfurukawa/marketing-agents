@@ -17,6 +17,16 @@ npm run dev
 
 Open the localhost URL printed by Vite. The synthetic Demo Studio project contains four example prompts and no real results. Create your project, add buyer questions and competitors, then export a JSON backup. Data saves to `.data/workspace.sqlite` on this computer. No account setup is needed. Local operation is not a hosted multi-user service; keep the default loopback binding. `npm run build` and `npm start` serve the built dashboard locally with the same SQLite API.
 
+## Run from the dashboard
+
+Set up a saved project with active prompts. A helper can copy `examples/providers.brightdata.json` to `.data/providers.json`, fill in the exact available fallback models and select the surfaces to collect. Set a positive `maxRequests` and provide the selected provider keys in the existing local `.env` file. The limit counts requests, including retries and polls. Set spending caps with your providers. For optional comparison suggestions, copy and configure `examples/scorers.json` as `.data/scorers.json` and add its keys. These local files are ignored by Git.
+
+Open the client project and click **Run now** under **Local runs**. The dashboard runs one workflow at a time. It uses the existing five collection workers, saves the completed cohort to the workspace, and optionally scores the new comparison answers only. Click **Review results** to reload the workspace and open the evidence. Human review still controls which labels enter recommendation metrics. If automatic scoring holds a saved answer, the run can finish and you can review that answer manually.
+
+If a run stops, use **Resume run**. It keeps the original inputs and request limits, uses saved snapshots, and retries only the unfinished stage. If a run reaches its request limit, changing the setup applies to future rounds. If the collector or scorer holds an unknown submission, check the provider's history before starting another round. **Close run** keeps the saved files and lets you start a new round when you decide to do so. A rejected setup, incomplete capture, or changed prompt can require help from the person who set up the project.
+
+This release starts runs on demand. For backup, finish or stop active work, close the dashboard, and copy the full `.data/` directory, including both SQLite files and `local-runs/`. Store `.env` separately in a secure place. Confirm you can open a backup copy before relying on it.
+
 ## Run your own API cohort
 
 1. Copy `.env.example` to `.env` and supply your own API keys. Never commit that file.
