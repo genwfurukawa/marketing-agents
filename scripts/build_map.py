@@ -33,6 +33,8 @@ LOOP = {
     "repurpose": {"repurpose","repurpose-capture","repurpose-longform","repurpose-shorts",
                   "repurpose-youtube","repurpose-site","repurpose-social","repurpose-email",
                   "repurpose-podcast"},
+    "monthly-service": {"site-fix-list","competitor-watch","ai-answer-fix","page-refresh",
+                        "trend-page","free-tool-builder","offsite-placements","conversion-test"},
 }
 OWNER = {a: l for l, s in LOOP.items() for a in s}
 
@@ -51,7 +53,7 @@ print("The agents themselves live in `.claude/`, because that is where Claude Co
 print("looks for them. This file connects the two.\n")
 print("Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).\n")
 
-for loop in ("sm-content", "sm-aeo", "sm-social", "sm-demand", "repurpose"):
+for loop in ("sm-content", "sm-aeo", "sm-social", "sm-demand", "repurpose", "monthly-service"):
     members = [(n, v) for n, v in SCORES.items() if OWNER.get(n) == loop]
     print(f"## `{loop}`  ({len(members)} agents)\n")
     for stage in STAGES:

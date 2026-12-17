@@ -1,0 +1,57 @@
+# Dedup and clustering settings for the organic demand engine.
+# Similarity is a weighted soft-Jaccard over normalized content tokens
+# (demand/similarity.py). Scores are 0-1.
+
+thresholds:
+  # >= same: treated as the same question without asking (deterministic merge).
+  same: 0.85
+  # >= ambiguous and < same: Claude adjudicates (SAME_QUESTION /
+  # RELATED_VARIATION / DISTINCT_QUESTION). Until adjudicated, the question is
+  # kept separate and flagged needs_adjudication.
+  ambiguous: 0.5
+  # >= related (and below ambiguous): new question, provisionally joins the
+  # nearest question's cluster.
+  related: 0.4
+  # A search query (not a question) attaches to a question only at or above this.
+  query_attach: 0.7
+  # YouTube topics (creator titles, keywords) attach at this; they never create questions.
+  topic_attach: 0.55
+
+# Tokens that carry little meaning in a buyer question. They still count, at
+# this weight, so "my SaaS" vs "I" does not block a match.
+generic_weight: 0.3
+generic_tokens: [company, team, business, product, marketing, b2b, best, "2026", "2025"]
+
+# Exact synonyms: every word in a group is rewritten to the first word.
+synonyms:
+  - [company, saas, startup, brand, business, companies, startups, brands, businesses, org, organization]
+  - [chatgpt, gpt, openai]
+  - [ai, llm, llms, genai]
+  - [appear, show, visible, visibility, surface]
+  - [cite, cited, citation, citations, citing]
+  - [recommend, recommended, recommendation, recommendations, suggest]
+  - [aeo, geo]
+  - [agency, agencies, partner, partners, consultancy, firm]
+  - [tool, tools, software, platform]
+  - [best, top]
+  - [search, searches]
+
+# Related but not identical concepts: matching across a group earns partial
+# credit (this weight) instead of full credit.
+related_weight: 0.5
+related:
+  - [rank, recommend, mention, cite, appear]
+  - [seo, aeo]
+  - [chatgpt, perplexity, gemini, claude, copilot]
+  - [pipeline, revenue, leads, demand]
+  - [content, blog, article, post]
+  - [hire, outsource, agency]
+
+# Removed before comparison. Kept in raw wording, always.
+stopwords: [a, an, the, i, me, my, we, our, us, you, your, it, its, they, their,
+  do, does, did, can, could, should, would, will, is, are, was, were, be, been,
+  how, what, why, when, where, which, who, whom, whose, to, of, in, for,
+  with, by, at, from, into, about, as, and, or, but, if, so, that, this, these, "on", "off", "yes", "no",
+  those, there, get, getting, got, make, actually, really, just, more, most,
+  some, any, up, out, right, now, vs, versus, have, has, having, like, way,
+  ways, need, want, im, ive, dont, doesnt]

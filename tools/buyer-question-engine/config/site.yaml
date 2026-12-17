@@ -1,0 +1,21 @@
+# The site and brand this engine runs for. Everything site-specific lives here so
+# the engine code stays generic (it is also published as buyer-question-engine).
+site_dir: site                 # path to your site's built HTML (relative or absolute)
+base_url: https://supermarketers.ai
+alt_hosts: [https://www.supermarketers.ai]   # same site under another host (sitemaps, Search Console)
+home_sources: [kinetic-sections.jsx, kinetic-parts.jsx, kinetic-app.jsx]  # extra files holding homepage copy
+content_dirs: ["", aeo, case-studies, lab]
+page_types:                              # slug -> type, for pages the built-in rules can't infer
+  index: home
+  services: service
+  ai-content-marketing: service
+  how-it-works: service
+  about: about
+  blog: hub
+  tools: hub
+  case-studies: hub
+  lab: hub
+  book: utility
+  privacy: utility
+brand_terms: [supermarketers, gen furukawa]  # a question naming these is about us (about / service page)
+watcher_user_agent: "Mozilla/5.0 (compatible; SuperMarketersCompetitorWatch/0.1; +https://supermarketers.ai)"

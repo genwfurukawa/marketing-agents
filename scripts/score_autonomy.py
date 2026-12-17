@@ -84,6 +84,15 @@ SCORES = {
     "repurpose-social":            ("BUILD",      2, "Drafts a post series, carousel and stat cards. Never posts."),
     "repurpose-email":             ("BUILD",      2, "Drafts recap, newsletter and nurture emails. Never sends."),
     "repurpose-podcast":           ("BUILD",      2, "Renders an episode file and metadata. Never publishes."),
+    # MONTHLY SERVICE (what an AI-search engagement does each month)
+    "site-fix-list":               ("CAPTURE",    1, "Ranks site fixes from measured evidence. Writes a list, edits nothing."),
+    "competitor-watch":            ("CAPTURE",    1, "Reports what competitors shipped and what it got them. Read-only."),
+    "ai-answer-fix":               ("BUILD",      2, "Traces wrong AI answers to their source and drafts the fix. Contacts no one."),
+    "page-refresh":                ("BUILD",      2, "Drafts a rewrite of a page that half-wins its query. Never publishes."),
+    "trend-page":                  ("BUILD",      2, "Drafts a page on fresh category news, primary-sourced. Never publishes."),
+    "free-tool-builder":           ("BUILD",      2, "Builds a free tool or page set on a branch. A person merges and deploys."),
+    "offsite-placements":          ("SHIP",       2, "Drafts listings and pitches for the pages AI cites. A person sends each one."),
+    "conversion-test":             ("IMPROVE",    2, "Designs one test with its metric set before launch, then reads it. A person launches."),
 }
 
 STAGES = ["CAPTURE", "BUILD", "APPROVE", "SHIP", "IMPROVE"]

@@ -84,6 +84,36 @@ linked, classify who holds each slot, compare their page with yours, cluster the
 losses, run the 25-point site check, rank the fixes, check the summary with a
 different model, and re-measure in 30 days. The guide is [`audit/README.md`](audit/README.md).
 
+## Run the monthly AI search work
+
+The audit tells you where you stand. These eight skills are the work that comes after it,
+the same jobs an AI search engagement does every month. Each one reads your client config
+and voice guide, cites the file behind every claim, and stops at a draft. None of them
+publishes, sends or deploys.
+
+| Skill | Say | What you get |
+|---|---|---|
+| [`site-fix-list`](.claude/skills/site-fix-list/SKILL.md) | "build the fix list" | One ranked list of site changes from your crawl, Search Console and AI-crawler reads |
+| [`page-refresh`](.claude/skills/page-refresh/SKILL.md) | "this page is stuck on page two" | A rewrite of a page that half-wins its query, plus new title and meta. Same URL. |
+| [`ai-answer-fix`](.claude/skills/ai-answer-fix/SKILL.md) | "ChatGPT says the wrong thing about us" | Each wrong claim traced to the page it was learned from, and the fix drafted there |
+| [`offsite-placements`](.claude/skills/offsite-placements/SKILL.md) | "get us listed" | The third-party pages AI cites for your buyer questions, and a pitch for each |
+| [`competitor-watch`](.claude/skills/competitor-watch/SKILL.md) | "what did competitors ship this week" | A two-minute note on what rivals shipped and what it got them in Google and AI answers |
+| [`trend-page`](.claude/skills/trend-page/SKILL.md) | "react to this news" | A primary-sourced page on what fresh news means for your buyers, inside 24 hours |
+| [`free-tool-builder`](.claude/skills/free-tool-builder/SKILL.md) | "build a free tool" | A calculator, checker or page set picked from real search demand, built on a branch |
+| [`conversion-test`](.claude/skills/conversion-test/SKILL.md) | "A/B test this page" | One test a month, with the metric and sample size fixed before launch |
+
+Drafts use the frontmatter in [`templates/engine/draft.md`](templates/engine/draft.md).
+`ai-answer-fix` checks answers against a truth file you fill once from
+[`templates/engine/truth.md`](templates/engine/truth.md).
+
+## Find what to write next
+
+[Buyer Question Engine](tools/buyer-question-engine/README.md) turns the searches that already
+surface your site into a ranked list of what to create, update or ignore. It pulls Search Console,
+groups searches into distinct buyer questions, has Claude read your pages to judge whether you
+already answer each one, watches competitor sitemaps, and writes a daily and weekly brief with the
+evidence and a reason behind every call. The configs are the ones SuperMarketers runs on itself.
+
 ## The Autonomy Ladder
 
 Every agent in this repo is tagged L1 to L4, because "AI agent" on its own tells you

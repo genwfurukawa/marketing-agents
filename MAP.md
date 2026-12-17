@@ -163,3 +163,33 @@ Levels are from the Autonomy Ladder. See [`AUTONOMY.md`](AUTONOMY.md).
 | `repurpose-social` | L2 | [`.claude/skills/repurpose-social/SKILL.md`](.claude/skills/repurpose-social/SKILL.md) |
 | `repurpose-youtube` | L2 | [`.claude/skills/repurpose-youtube/SKILL.md`](.claude/skills/repurpose-youtube/SKILL.md) |
 
+## `monthly-service`  (8 agents)
+
+**CAPTURE**
+
+| Agent | Level | Path |
+|---|---|---|
+| `competitor-watch` | L1 | [`.claude/skills/competitor-watch/SKILL.md`](.claude/skills/competitor-watch/SKILL.md) |
+| `site-fix-list` | L1 | [`.claude/skills/site-fix-list/SKILL.md`](.claude/skills/site-fix-list/SKILL.md) |
+
+**BUILD**
+
+| Agent | Level | Path |
+|---|---|---|
+| `ai-answer-fix` | L2 | [`.claude/skills/ai-answer-fix/SKILL.md`](.claude/skills/ai-answer-fix/SKILL.md) |
+| `free-tool-builder` | L2 | [`.claude/skills/free-tool-builder/SKILL.md`](.claude/skills/free-tool-builder/SKILL.md) |
+| `page-refresh` | L2 | [`.claude/skills/page-refresh/SKILL.md`](.claude/skills/page-refresh/SKILL.md) |
+| `trend-page` | L2 | [`.claude/skills/trend-page/SKILL.md`](.claude/skills/trend-page/SKILL.md) |
+
+**SHIP**
+
+| Agent | Level | Path |
+|---|---|---|
+| `offsite-placements` | L2 | [`.claude/skills/offsite-placements/SKILL.md`](.claude/skills/offsite-placements/SKILL.md) |
+
+**IMPROVE**
+
+| Agent | Level | Path |
+|---|---|---|
+| `conversion-test` | L2 | [`.claude/skills/conversion-test/SKILL.md`](.claude/skills/conversion-test/SKILL.md) |
+

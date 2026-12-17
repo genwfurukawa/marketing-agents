@@ -1,0 +1,63 @@
+# Opportunity scoring (demand/scoring.py). Every signal is 0-1.
+#   score = 100 x positioning fit x weighted mean of the other measured signals
+#           x firsthand multiplier x action factor, capped by evidence class.
+# Positioning fit multiplies (an off-positioning question can't win on volume);
+# unmeasured signals are left out and named in the explanation, never guessed.
+
+weights:
+  commercial_intent: 2.0  # how close the question is to a buying decision
+  evidence_quality: 2.0   # observed buyer wording > inferred > our own hypotheses
+  frequency: 1.0          # how many separate observations point at the question
+  search_demand: 1.5      # Search Console impressions of its searches (28 days)
+  trend: 1.0              # Search Console: new / growing / flat / declining
+  coverage_gap: 2.0       # how badly our site answers it today
+  competitor_gap: 1.0     # Phase 5 (competitor pages); until then: names a competitor
+  ai_visibility_gap: 2.0  # Phase 4 (KnitKnot); unmeasured until then
+  youtube_demand: 1.0     # outlier agent: YouTube keyword demand / outlier videos (positive-only)
+
+evidence_class_value: {observed: 1.0, inferred: 0.6, hypothesis: 0.3}
+# Highest score a question can reach given its best evidence. Questions we only
+# hypothesized (our own prompt sets) can't outrank real buyer wording.
+evidence_cap: {observed: 100, inferred: 85, hypothesis: 70}
+frequency_saturation: 5        # observations at which frequency maxes out
+search_demand_saturation: 300  # impressions/28d at which search_demand maxes out
+
+trend_value: {new: 0.8, growing: 1.0, flat: 0.5, declining: 0.2}
+
+coverage_gap_value:
+  NO_COVERAGE: 1.0
+  WEAK_COVERAGE: 0.75
+  PARTIAL_COVERAGE: 0.5
+  STRONG_COVERAGE: 0.1
+
+# Commercial intent, first match wins (patterns are regex on normalized text).
+commercial_intent:
+  - {value: 1.0, label: "comparing or choosing a provider", pattern: "\\b(vs|versus|alternatives?|compare|comparison|which (agency|partner|firm)|best .*(agenc|partner|firm|consultant)|hire|hiring|retainer|cost|price|pricing|pay|worth it|shortlist)\\b"}
+  - {value: 0.8, label: "evaluating tools or vendors", pattern: "\\b(best|top|which|tools?|software|platform|vendor|provider|audit)\\b"}
+  - {value: 0.6, label: "planning how to do it", pattern: "\\b(how (do|can|should|to)|implement|set up|setup|plan|roadmap|build)\\b"}
+  - {value: 0.3, label: "learning what it is", pattern: "^(what is|what are|why)\\b"}
+default_commercial_intent: 0.4
+
+# Firsthand-experience multiplier (PRD section 16): work we can point to.
+# A question matching any proof asset gets score x (1 + firsthand_multiplier).
+firsthand_multiplier: 0.25
+proof_assets:
+  - {name: "clientthree case study (AI visibility doubled in 28 days)", url: /case-studies/clientthree,
+     keywords: [ai visibility, cited, citation, citations, ai search, aeo]}
+  - {name: "clientone case study (11x AI citations, no new pages)", url: /case-studies/clientone,
+     keywords: [citation, citations, cited, ai search, existing content, refresh, aeo]}
+  - {name: "clientfour case study", url: /case-studies/clientfour,
+     keywords: [linkedin, campaign, campaigns, testimonial]}
+  - {name: "Open-source AI marketing agents (the system SuperMarketers sells)", url: /open-source-ai-marketing-agents,
+     keywords: [ai marketing system, ai workflow, ai workflows, keep, own, ownership, in-house, implement, implementation, agents]}
+  - {name: "Marketing folder structure (Brain / Voice / Gates in practice)", url: /marketing-folder-structure-ai,
+     keywords: [brand voice, positioning, knowledge, folder, structure, context]}
+  - {name: "Claude Code video editing (real client testimonial)", url: /claude-code-video-editing,
+     keywords: [video, claude code, editing, testimonial]}
+
+# Already-covered questions are worth less as actions; ignored ones near zero.
+action_factor: {CREATE: 1.0, EXPAND: 0.9, UPDATE: 0.8, CONSOLIDATE: 0.8, MONITOR: 0.35, IGNORE: 0.1}
+
+# Roll-up into task-ranking dimensions (0-2 each) so a weekly planning review
+# can read our scores in its own vocabulary.
+effort_by_action: {MONITOR: 0, UPDATE: 1, EXPAND: 1, CONSOLIDATE: 1, CREATE: 2, IGNORE: 0}
