@@ -1,0 +1,96 @@
+# What SuperMarketers sells, as the demand engine should weigh it.
+# Source: the live site as of 2026-10-06 (index, services, about,
+# ai-content-marketing, how-it-works). Gen, 2026-10-06: the focus is the
+# AI-forward / forward-deployed / embedded marketing partner, NOT answer
+# engine optimization. AI search is one of four services, not the headline.
+#
+# Each question gets the theme with the most keyword hits. Ties go to the LOWER
+# weight (delivery rule: "when uncertain, score lower").
+# weight = product_relevance (0-1). Below ignore_below the action is IGNORE
+# unless we already cover the question strongly (then MONITOR).
+#
+# Keywords are matched as word prefixes on normalized text ("implement"
+# matches "implementing"); multi-word keywords must appear as a phrase.
+
+offer: >
+  Embedded B2B marketing partner for B2B SaaS marketing teams. Plans, creates
+  and launches campaigns alongside the team and builds AI workflows as it goes.
+  Campaigns managed, AI put to work, systems the team keeps. One partner from
+  $5,000/month, four kinds of work: Content, AI Search, Social & Video,
+  Demand Gen, after a Foundation month.
+
+icp: >
+  Heads of marketing, VPs of marketing, CMOs, heads of growth and founders at
+  B2B SaaS companies with a small-to-mid marketing team (about 3-15 people),
+  under headcount pressure, with AI tools bought but not yet changing output.
+
+ignore_below: 0.3
+
+themes:
+  - id: embedded_partner
+    label: Embedded / forward-deployed marketing partner, AI marketing agencies
+    weight: 1.0
+    keywords: [forward deployed, forward-deployed, embedded, fractional, operator,
+      agency, agencies, partner, consultancy, consultant, outsource, hire, hiring,
+      retainer, in-house, done for you, done-for-you, who can, who helps,
+      firm, firms, services, provider, providers, shortlist,
+      supermarketers, gen furukawa, growthx, boring marketing, graphed,
+      singlebrain, single grain, growthspree, essential code, nogood, tripledart,
+      revvgrowth, discovered labs, genesys growth, corey haines, apex fractional]
+
+  - id: ai_forward_team
+    label: Making the marketing team AI-forward (workflows, implementation, operating model)
+    weight: 1.0
+    keywords: [ai workflow, ai workflows, ai marketing system, ai marketing workflow,
+      implement ai, implementing ai, ai implementation, ai adoption, adopt ai,
+      ai-first, ai first, ai-native, ai native, ai-forward, ai forward,
+      ai tools, ai seats, chatgpt seats, claude code, operating model,
+      marketing ops, marketing operations, team of one, without hiring,
+      headcount, automate, automation, agent, agents]
+
+  - id: campaigns_pipeline
+    label: Getting campaigns shipped and turning them into pipeline
+    weight: 0.9
+    keywords: [campaign, campaigns, pipeline, launch, brief, briefs, capacity,
+      bottleneck, backlog, ship, shipping, execution, revenue, roi, board]
+
+  - id: content
+    label: "Service: Content (buyer-question content, founder expertise)"
+    weight: 0.7
+    keywords: [content, blog, article, newsletter, thought leadership, founder,
+      expertise, expert, interviews, buyer question, buyer questions, case study,
+      case studies, sales calls]
+
+  - id: social_video
+    label: "Service: Social & Video"
+    weight: 0.7
+    keywords: [linkedin, video, youtube, social, podcast, webinar]
+
+  - id: demand_gen
+    label: "Service: Demand Gen"
+    weight: 0.7
+    keywords: [demand gen, demand generation, email sequence, nurture, outbound,
+      abm, leads, lead gen, conversion]
+
+  - id: ai_search
+    label: "Service: AI Search (AEO / GEO, citations, AI visibility)"
+    weight: 0.4
+    keywords: [aeo, geo, answer engine, generative engine, ai search, ai visibility,
+      llm seo, ai seo, cited, citation, citations, chatgpt, perplexity, gemini,
+      ai overviews, schema, share of voice, prompt tracking]
+
+  - id: tool_shopping
+    label: Shopping for software (AI visibility tools, platforms); SuperMarketers sells a partner, not a tool
+    weight: 0.35
+    keywords: [tool, tools, platform, platforms, software, product, products, tracker,
+      trackers, app, apps, dashboard, subscription, free trial]
+
+  - id: client_brand
+    label: Searches for a client's own brand (they landed on our case study); not SuperMarketers buyers
+    weight: 0.1
+    keywords: [clientone, clienttwo, clientthree, clientfour, clientfive, clientsix]
+
+  - id: seo_general
+    label: Generic SEO
+    weight: 0.2
+    keywords: [seo, keyword, keywords, backlink, backlinks, rank, ranking, serp]

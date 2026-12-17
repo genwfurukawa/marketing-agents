@@ -1,0 +1,9 @@
+# Optional: YouTube demand from a repo that tracks outlier videos.
+# Leave repo empty and the YouTube step reports "not configured".
+# The repo needs: config/watchlist.yaml (channels with `lens: icp|craft`),
+# reports/scout/<week>.json and/or data/outliers.csv, data/keyword_universe.csv, data/backlog.csv.
+repo: ""
+attach: 0.55            # topic evidence attaches to an existing question at this similarity
+min_multiplier: 3.0     # an outlier must beat its channel's median by this much
+backlog_match: 0.6      # a planned video at this similarity marks the question "planned"
+demand_tier_value: {High: 1.0, Medium: 0.6, Med: 0.6, Low: 0.3}

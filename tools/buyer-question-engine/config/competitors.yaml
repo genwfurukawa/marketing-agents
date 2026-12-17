@@ -1,0 +1,46 @@
+# Canonical competitor list for the organic demand engine.
+# 2026-10-06: Gen's list of 10. 2026-10-08: re-ranked by how directly each
+# competes with SuperMarketers (embedded AI-forward marketing partner for B2B
+# SaaS, systems the team keeps, from $5k/mo); domains verified by visiting each
+# homepage. Research notes: research/competitors/2026-10-08-alignment.md.
+#
+# tier:
+#   knitknot   tracked head-to-head in KnitKnot (plan cap: 4)
+#   watch      also monitored by the competitor watcher (8 as of 2026-10-09)
+#   alternate  known, not monitored; promote to watch by changing the tier
+# alignment: 1-5, how realistically a buyer shortlists them instead of us.
+
+competitors:
+  # --- KnitKnot head-to-head (fixed, set 2026-10-06) ---
+  - {name: Graphed, tier: knitknot, alignment: 4, domain: graphed.com, sitemap: /sitemap.xml,
+     model: "platform + forward-deployed engineers"}
+  - {name: GrowthX, tier: knitknot, alignment: 4, domain: growthx.ai, sitemap: /sitemap.xml,
+     model: "platform + services"}
+  - {name: Single Grain, aliases: [SingleBrain, Single Brain], tier: knitknot, alignment: 3,
+     domain: singlegrain.com, sitemap: /sitemap_index.xml, model: "agency + products"}
+  - {name: Discovered Labs, tier: knitknot, alignment: 4, domain: discoveredlabs.com, sitemap: /sitemap.xml,
+     model: "done-for-you organic/AI search agency"}
+  # --- Watch list (6) ---
+  - {name: Genesys Growth, tier: watch, alignment: 5, domain: genesysgrowth.com, sitemap: /sitemap.xml,
+     model: "one embedded AI-forward GTM operator, gives away Claude skills, $9k/mo"}
+  - {name: Corey Haines, aliases: [corey.co], tier: watch, alignment: 4, domain: corey.co, sitemap: /sitemap.xml,
+     model: "fractional AI-native marketing lead for B2B SaaS"}
+  - {name: TripleDart, aliases: [Triple Dart], tier: watch, alignment: 4, domain: tripledart.com, sitemap: /sitemap.xml,
+     model: "AI-native B2B SaaS agency + own platform (Slate)"}
+  - {name: Apex Fractional, tier: watch, alignment: 4, domain: apexfractional.com, sitemap: /sitemap.xml,
+     model: "embedded AI growth team, AirOps + custom GTM builds"}
+  - {name: RevvGrowth, aliases: [Rev Growth, Revv Growth], tier: watch, alignment: 3, domain: revvgrowth.com,
+     sitemap: /sitemap.xml, model: "B2B SaaS agency (SEO, AEO, GEO to pipeline)"}
+  - {name: GrowthSpree, tier: watch, alignment: 3, domain: growthspreeofficial.com, sitemap: /sitemap.xml,
+     model: "AI-native B2B SaaS demand-gen agency"}
+  # --- Alternates (not monitored) ---
+  - {name: NoGood, aliases: [No Good], tier: alternate, alignment: 3, domain: nogood.io, sitemap: /sitemap_index.xml,
+     model: "'AI native growth squad' agency, retainers above $20k/mo"}
+  - {name: The Kiln, tier: alternate, alignment: 2, domain: thekiln.com, sitemap: /sitemap.xml,
+     model: "GTM engineering agency (Clay), acquired by 2X"}
+  - {name: Boring Marketing, tier: watch, alignment: 2, domain: boringmarketing.com, sitemap: /sitemap.xml,
+     model: "AI agent in Slack ('One agent. The output of an agency retainer. The price of a tool.'), $99/mo"}
+  - {name: GrowthOS, tier: alternate, alignment: 2, domain: growthos.in, sitemap: /sitemap.xml,
+     model: "operator-led growth agency (India)"}
+  - {name: Essential Code, tier: watch, alignment: 2, domain: essential-code.com, sitemap: /sitemap.xml,
+     model: "Korean 'AI operations partner for CEOs: an AI expert team for one employee's salary' (AI content/GEO, AI answer share, agents, workflow automation)"}

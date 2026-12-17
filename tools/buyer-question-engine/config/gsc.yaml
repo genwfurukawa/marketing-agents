@@ -1,0 +1,24 @@
+# Search Console collection and analysis (demand/gsc.py).
+# OAuth: scripts/google/auth.py with GOOGLE_OAUTH_CLIENT_ID / _SECRET in .env and
+# the token at scripts/google/token.json (read-only scopes, gen@supermarketers.ai).
+
+site: sc-domain:supermarketers.ai
+period_days: 28          # current window; compared with the 28 days before it
+lag_days: 3              # Search Console data settles after ~2-3 days
+
+# A search becomes a buyer question (evidence_class: observed) when it reads
+# like one: ends with "?", starts with a question word, or has this many words.
+# Shorter searches are keywords: they attach to an existing question or stay unmapped.
+question_min_words: 6
+
+branded: [supermarketers, super marketers, gen furukawa]
+
+findings:
+  striking_distance: {min_position: 8, max_position: 20, min_impressions: 10}
+  low_ctr: {min_impressions: 30, max_position: 10, max_ctr: 0.01}
+  growing: {min_impressions: 20, min_ratio: 1.5}
+  declining: {min_prev_impressions: 20, max_ratio: 0.5}
+  new: {min_impressions: 5}
+  # Two or more of our pages each taking at least this share of a query's
+  # impressions: they compete (cannibalization). Feeds CONSOLIDATE.
+  cannibalization: {min_impressions: 10, min_share: 0.2}

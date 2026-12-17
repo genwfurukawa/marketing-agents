@@ -1,0 +1,33 @@
+# How well an existing supermarketers.ai page answers a buyer question.
+#
+# Step 1, lexical (demand/coverage.py), per page, all 0-1:
+#   title:   similarity of the question to the page title or H1
+#   section: best similarity to an H2/H3 or FAQ question on the page
+#   body:    share of the question's terms on the page, each term weighted by
+#            how rare it is across the site (words on every page count ~0)
+# The top `candidates` pages go to step 2. The lexical level is provisional.
+#
+# Step 2, Claude on the subscription (`coverage --judge`): reads each
+# question with its candidate pages (title, description, headings, FAQ) and
+# sets the final level, best URL and a one-line reason. Cached per question
+# and page content hash, so only new questions or changed pages are re-judged.
+
+candidates: 5
+judge_batch: 15
+
+levels:
+  STRONG:  {title: 0.5, body: 0.6}
+  PARTIAL: {title_or_section: [0.3, 0.45], body: 0.5}
+  WEAK:    {body_or_section: [0.6, 0.35]}
+
+# Coverage level -> action (PRD section 11). Relevance below the positioning
+# ignore_below turns NO/WEAK coverage into IGNORE and anything stronger into MONITOR.
+actions:
+  NO_COVERAGE: CREATE
+  WEAK_COVERAGE: EXPAND
+  PARTIAL_COVERAGE: UPDATE
+  STRONG_COVERAGE: MONITOR
+# Two or more posts/guides/case studies at PARTIAL or better are recorded as
+# coverage.overlap_urls (home, service and about pages don't count). CONSOLIDATE
+# is only recommended once Search Console (Phase 3) shows those pages splitting
+# impressions for the same queries.

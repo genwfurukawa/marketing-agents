@@ -20,12 +20,13 @@ Without all three: citation rate = 0, regardless of content quality.
 ## robots.txt Configuration (Allow All AI Bots)
 
 ```
-User-agent: GPTBot          # OpenAI ChatGPT search
-User-agent: ChatGPT-User    # ChatGPT browsing
+User-agent: OAI-SearchBot   # OpenAI ChatGPT search (required to appear in it)
+User-agent: ChatGPT-User    # ChatGPT browsing on a user's request
+User-agent: GPTBot          # OpenAI model training (optional)
 User-agent: PerplexityBot   # Perplexity AI search
 User-agent: ClaudeBot        # Anthropic Claude
 User-agent: anthropic-ai    # Anthropic Claude (alternate)
-User-agent: Google-Extended  # Google Gemini + AI Overviews
+User-agent: Google-Extended  # Gemini apps and training (AI Overviews follow Googlebot)
 User-agent: Bingbot          # Microsoft Copilot (via Bing)
 Allow: /
 ```
