@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {ArrowUpRight} from 'lucide-react';
 import {safeURL} from './lib/core.mjs';
 
 type Item=Record<string,any>;
@@ -32,12 +33,21 @@ export default function ClaimSignals({answers,subject,onOpen}:{answers:Item[];su
  const current=result?.signature===signature && result.subject===subject ? result : null;
  const rows=current?.entries ?? [];
  const checked=current?.checked ?? 0;
- return <section className="panel settings-panel"><h2>Claims about {subject}</h2>
-  {rows.length?<ul>{rows.map(({answer,signal},i)=><li key={answer.id+'-'+i}>
-   <strong>{signal.polarity==='positive'?'Positive':'Negative'}</strong>
-   <blockquote>{signal.quote}</blockquote>
-   {signal.source?<a href={signal.source} target="_blank" rel="noreferrer">Cited source</a>:<small>No source attributed</small>}
-   {onOpen&&<> · <button className="button ghost" onClick={()=>onOpen(answer.id)}>Open answer · {answer.engine}</button></>}
-  </li>)}</ul>:<p>{checked?'No positive or negative claims in the scored answers.':'No claim scores available in this view.'}</p>}
+ return <section className="panel claim-panel">
+  <header className="panel-head"><h2>Claims about {subject}</h2></header>
+  {rows.length ? <ul className="claim-list">{rows.map(({answer,signal},i)=>
+   <li className="claim-row" key={answer.id+'-'+i}>
+    <span className={'claim-tone '+signal.polarity}>{signal.polarity==='positive'?'Positive':'Negative'}</span>
+    <div className="claim-detail">
+     <blockquote>{signal.quote}</blockquote>
+     <div className="claim-meta">
+      {signal.source ? <a href={signal.source} target="_blank" rel="noreferrer" title={signal.source}>
+       {new URL(signal.source).hostname}<ArrowUpRight size={12} aria-hidden="true"/>
+      </a> : <span>No source attributed</span>}
+      {onOpen && <button type="button" onClick={()=>onOpen(answer.id)}>Open {answer.engine} answer</button>}
+     </div>
+    </div>
+   </li>
+  )}</ul> : <p className="claim-empty">{checked?'No positive or negative claims in the scored answers.':'No claim scores available in this view.'}</p>}
  </section>;
 }

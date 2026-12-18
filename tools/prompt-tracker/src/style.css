@@ -6,3 +6,17 @@ aside{overflow-y:auto}.sidebar-bottom{flex-shrink:0}.source-panel{margin-top:21p
 .inventory{display:grid;gap:20px}.inventory-form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:20px 0}.inventory-form label{display:grid;gap:7px;flex:1;min-width:180px}.inventory-form input,.inventory-form select,.inventory .panel-head select{padding:10px;border:1px solid #d6d8d5;border-radius:6px;background:white;max-width:100%}.inventory table td{max-width:420px;overflow-wrap:anywhere}.inventory-rule{display:flex;gap:16px;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}.inventory-rule>span{display:flex;gap:6px;flex-wrap:wrap}.inventory-rule button{margin-left:5px}.inventory-dialog{width:min(850px,90vw);max-height:85vh;padding:0;border:1px solid #ddd;border-radius:12px}.inventory-dialog::backdrop{background:#0006}.inventory-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}.inventory .panel-head{padding:0;margin-bottom:15px;gap:15px;flex-wrap:wrap}
 
 @media(max-width:720px){.baseline-banner{display:grid;grid-template-columns:40px 1fr}.baseline-icon{width:40px;height:40px}.baseline-banner>div:nth-child(2){min-width:0}.baseline-banner .button{grid-column:1/-1;justify-self:start}}
+
+.claim-panel {margin:16px 0}
+.claim-panel .panel-head {padding:16px 20px}
+.claim-panel h2 {margin:0;font-size:14px}
+.claim-list {list-style:none;padding:0;margin:0}
+.claim-row {display:grid;grid-template-columns:80px minmax(0,1fr);align-items:baseline;gap:12px;padding:14px 20px;border-top:1px solid var(--line)}
+.claim-tone {display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600}
+.claim-tone::before {content:'';width:7px;height:7px;border-radius:50%;background:#498056}
+.claim-tone.negative::before {background:#b75b44}
+.claim-detail blockquote {margin:0;font-size:14px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.claim-meta {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-top:4px;color:var(--muted);font-size:11px}
+.claim-meta a,.claim-meta button {display:inline-flex;align-items:center;gap:2px;font:inherit;color:#506421;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.claim-empty {padding:0 20px 16px;margin:0;color:var(--muted);font-size:12px}
+@media(max-width:540px){.claim-row{grid-template-columns:1fr;gap:5px}}
