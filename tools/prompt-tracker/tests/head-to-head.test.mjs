@@ -27,3 +27,22 @@ test('suggestions are stale after answer edits, prompt changes or competitor rem
  assert.equal(await currentSuggestion(answer,{...prompt,version:2},project),false);
  assert.equal(await currentSuggestion(answer,prompt,{...project,competitors:[]}),false);
 });
+
+test('report keeps routes separate and counts held answers only as awaiting review', async () => {
+ const {comparisonReport}=await import('../src/lib/head-to-head.mjs');
+ const base={promptId:'p',status:'Captured',engine:'ChatGPT',collection:'API',date:'2026-11-09',h2hCompetitor:'Other',h2hOutcome:'tie'};
+ const report=comparisonReport([{...base,assessmentReviewed:true},{...base,collection:'Consumer UI',assessmentReviewed:false}], [{id:'p',group:'Comparison'}]);
+ assert.match(report,/API[^\n]*\n0 wins, 0 losses, 1 ties, 0 not compared; 0 awaiting/);
+ assert.match(report,/Consumer UI[^\n]*\n0 wins, 0 losses, 0 ties, 0 not compared; 1 awaiting/);
+});
+
+test('fresh automated verdict enters totals once and manual labels take precedence',async()=>{
+ const {automaticComparisons}=await import('../src/lib/head-to-head.mjs');
+ const project={name:'Client',competitors:['Rival']},prompt={id:'q',group:'Comparison',version:1,text:'Compare?'};
+ const row={text:'Answer',promptId:'q',status:'Captured',date:'2026-12-18',assessmentReviewed:false,
+  scoringSuggestion:{version:'head-to-head-v2',subject:'Client',competitor:'Rival',outcome:'tie',promptVersion:1,promptText:prompt.text,textHash:createHash('sha256').update('Answer').digest('hex')}};
+ const answers=[row,{...row,text:'Edited'},{...row,h2hOutcome:'we_win',h2hCompetitor:'Rival',assessmentReviewed:true}];
+ const auto=await automaticComparisons(answers,[prompt],project);
+ const stats=comparisonMetrics(answers.map(a=>auto.get(a)||a),[prompt]);
+ assert.deepEqual([stats.automatic,stats.ties,stats.wins,stats.awaitingReview],[1,1,1,1]);
+});

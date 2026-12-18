@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {workspaceStore} from './src/storage.mjs';
+import {runCommand} from './src/local-run-api.mjs';
 import {workspaceSchema} from './src/lib/validation';
 import {inventoryStore,citationCounts,pageURL,domainHost} from './src/inventory-store.mjs';
 import {sourceOwner,registeredDomain} from './src/lib/source-ownership.mjs';
@@ -35,6 +36,30 @@ function api(server:any){const store=workspaceStore(path,seed);const inventory=i
     return json({domain:inventory.add(project.id,host)},201);}catch{return json({error:'Enter a valid domain or subdomain without a path or port.'},400);}
   }catch{return json({error:'Inventory storage failed'},500);}
  });
+ server.middlewares.use('/api/local-runs', async (req:any, res:any) => {
+  const json = (data:any, status=200) => {
+   res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
+   res.end(JSON.stringify(data));
+  };
+  const denied = localError(req);
+  if (denied) return json({error:denied}, 403);
+  if (req.method !== 'GET' && req.method !== 'POST') return json({error:'Method not allowed'}, 405);
+  const params = new URL(req.url, 'http://localhost').searchParams;
+  const project = params.get('project');
+  const action = req.method === 'GET' ? 'status' : params.get('action');
+  if (req.method === 'POST' && req.headers['x-local-run'] !== '1') return json({error:'Invalid run request'}, 403);
+  if (!['status', 'start', 'resume', 'close'].includes(action)) return json({error:'Invalid run action'}, 400);
+  try {
+   if (!project || !store.read().data.projects.some((p:any) => p.id === project)) {
+    return json({error:'Choose a saved project.'}, 404);
+   }
+   const script = fileURLToPath(new URL('./scripts/local_run.py', import.meta.url));
+   const run = await runCommand(script, action, project);
+   return json(run, run?.code || (req.method === 'POST' ? 202 : 200));
+  } catch (error) {
+   return json({error:error.message}, 500);
+  }
+ });
  server.middlewares.use('/api/workspace',async(req:any,res:any)=>{
   const json=(data:any,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
   const denied=localError(req);if(denied)return json({error:denied},403);
@@ -46,4 +71,5 @@ function api(server:any){const store=workspaceStore(path,seed);const inventory=i
    const version=store.save(parsed.data,payload.version);return version===null?json({error:'Another tab changed this workspace. Export current work and reload.'},409):json({version});
   }catch{return json({error:'Local storage failed'},500);}
  });}
-export default defineConfig({plugins:[react(),{name:'local-workspace',configureServer:api,configurePreviewServer:api}],server:{host:'127.0.0.1'},preview:{host:'127.0.0.1'}});
+export default defineConfig({plugins:[react(),{name:'local-workspace',configureServer:api,configurePreviewServer:api}],server:{host:'127.0.0.1',fs:{deny:['.env','.env.*','*.{crt,pem,key,p12,pfx,cer,der}',
+ '.npmrc','.yarnrc.yml','**/.git/**','**/.data/**','**/captures/**']}},preview:{host:'127.0.0.1'}});

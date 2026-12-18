@@ -170,12 +170,13 @@ class Scorer:
         return task
 
 
-def main():
+def run_scoring(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--project', required=True); parser.add_argument('--config', required=True)
     parser.add_argument('--output', required=True); parser.add_argument('--env')
     parser.add_argument('--database', default=str(DEFAULT_DB)); parser.add_argument('--dry-run', action='store_true')
-    args = parser.parse_args()
+    parser.add_argument('--local-run-id', help='Only score captures imported by this local run.')
+    args = parser.parse_args(argv)
     config = json.loads(Path(args.config).read_text())
     if not isinstance(config,dict) or not isinstance(config.get('comparisons',{}),dict):
         raise ValueError('Scorer configuration and comparisons must be JSON objects.')
@@ -193,16 +194,27 @@ def main():
     prompts = {p['id']: p for p in workspace['prompts'] if p['projectId'] == args.project}
     jobs = []
     for answer in workspace['answers']:
+        if args.local_run_id and answer.get('localRunId') != args.local_run_id:
+            continue
         prompt = prompts.get(answer['promptId']) if answer['projectId'] == args.project else None
         if not prompt or prompt['group'] != 'Comparison' or answer['status'] != 'Captured':
             continue
         pair = config.get('comparisons', {}).get(prompt['id'], {})
+        if not isinstance(pair, dict):
+            raise ValueError('Comparison configuration must be an object.')
+        pair = dict(pair)
+        for field in ('competitor', 'feature', 'subjectProduct'):
+            value = answer.get(field, prompt.get(field))
+            if value and pair.get(field) and pair[field] != value:
+                raise ValueError(f'Prompt and scorer disagree on {field} for {prompt["id"]}.')
+            if value:
+                pair[field] = value
         context = context_for(project, prompt, answer, pair)
         decision_request(context)  # Preflight the entire cohort before spending.
         jobs.append({'answerId': answer['id'], 'projectId': args.project, 'pair': pair, 'context': context})
     print(f'{len(jobs)} Comparison answers; at most {config["maxRequests"]} paid HTTP requests; five workers. No automatic retries.')
     if args.dry_run or not jobs:
-        return
+        return 0, False
     output = Path(args.output); output.mkdir(parents=True, exist_ok=True)
     identity = digest({'version': VERSION, 'jobs': jobs, 'jevModel': config['jevModel'], 'openaiModel': config['openaiModel']})[:24]
     with output_lock(output):
@@ -214,8 +226,16 @@ def main():
                 scorer.stop.set()
         applied, skipped = apply_suggestions(args.database, args.project, artifacts)
     print(f'Saved {applied} suggestions; {skipped} changed inputs skipped. Refresh the dashboard and review suggestions in Answer evidence.')
-    print('Task status: '+', '.join(f'{status}={sum(a["status"]==status for a in artifacts)}' for status in ('Scored','Hold','SubmissionUnknown','Pending','JevDone')))
-    if any(a['status'] != 'Scored' for a in artifacts) or skipped:
+    counts = {status: sum(a['status'] == status for a in artifacts)
+              for status in ('Scored', 'Hold', 'SubmissionUnknown', 'Pending', 'JevDone')}
+    print('Task status: ' + ', '.join(f'{status}={count}' for status, count in counts.items()))
+    unfinished = bool(skipped or counts['Scored'] + counts['Hold'] != len(artifacts))
+    return counts['Hold'], unfinished
+
+
+def main(argv=None):
+    held, unfinished = run_scoring(argv)
+    if held or unfinished:
         raise SystemExit(1)
 
 
