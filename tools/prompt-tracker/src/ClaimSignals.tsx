@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {claimHighlights} from './lib/claim-highlights.mjs';
 import {ArrowUpRight} from 'lucide-react';
 import {safeURL} from './lib/core.mjs';
 
@@ -6,7 +7,18 @@ type Item=Record<string,any>;
 type Signal={quote:string;polarity:'positive'|'negative';source:string|null};
 type Entry={answer:Item;signal:Signal};
 
-export default function ClaimSignals({answers,subject,onOpen}:{answers:Item[];subject:string;onOpen?:(id:string)=>void}) {
+function MarkedAnswer({text,signals}:{text:string;signals:Signal[]}) {
+ const pieces = [];
+ let cursor = 0;
+ for (const {start,end,polarity} of claimHighlights(text,signals)) {
+  pieces.push(text.slice(cursor,start));
+  pieces.push(<mark className={'claim-highlight '+polarity} title={polarity+' claim'} key={start}>{text.slice(start,end)}</mark>);
+  cursor=end;
+ }
+ return <pre>{pieces}{text.slice(cursor)||(!text && 'No generated answer captured.')}</pre>;
+}
+
+export default function ClaimSignals({answers,subject,onOpen,answerText}:{answerText?:string;answers:Item[];subject:string;onOpen?:(id:string)=>void}) {
  const [result,setResult]=useState<{entries:Entry[];checked:number;signature:string;subject:string}|null>(null);
  // The answer objects come from the saved workspace. A changed answer invalidates its score.
  const candidates=answers.filter(a=>a.status==='Captured'&&a.claimSignals?.subject===subject);
@@ -33,7 +45,8 @@ export default function ClaimSignals({answers,subject,onOpen}:{answers:Item[];su
  const current=result?.signature===signature && result.subject===subject ? result : null;
  const rows=current?.entries ?? [];
  const checked=current?.checked ?? 0;
- return <section className="panel claim-panel">
+ return <>{answerText!==undefined && <MarkedAnswer text={answerText} signals={rows.map(row=>row.signal)}/>}
+ <section className="panel claim-panel">
   <header className="panel-head"><h2>Claims about {subject}</h2></header>
   {rows.length ? <ul className="claim-list">{rows.map(({answer,signal},i)=>
    <li className="claim-row" key={answer.id+'-'+i}>
@@ -49,5 +62,5 @@ export default function ClaimSignals({answers,subject,onOpen}:{answers:Item[];su
     </div>
    </li>
   )}</ul> : <p className="claim-empty">{checked?'No positive or negative claims in the scored answers.':'No claim scores available in this view.'}</p>}
- </section>;
+ </section></>;
 }

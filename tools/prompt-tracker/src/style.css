@@ -20,3 +20,6 @@ aside{overflow-y:auto}.sidebar-bottom{flex-shrink:0}.source-panel{margin-top:21p
 .claim-meta a,.claim-meta button {display:inline-flex;align-items:center;gap:2px;font:inherit;color:#506421;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .claim-empty {padding:0 20px 16px;margin:0;color:var(--muted);font-size:12px}
 @media(max-width:540px){.claim-row{grid-template-columns:1fr;gap:5px}}
+.claim-highlight {color:inherit;border-radius:2px;box-decoration-break:clone}
+.claim-highlight.positive {background:#dcefdc;border-bottom:2px solid #60885f}
+.claim-highlight.negative {background:#f9e3dc;border-bottom:2px dashed #ad654e}
