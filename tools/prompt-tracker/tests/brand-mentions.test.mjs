@@ -27,3 +27,16 @@ test('validates alias owners and matches literal full Unicode names', () => {
   const [result]=discoveryMentions(brandMatcher(p),prompts,[{...answer,text:'Café Tools and C.T. See décaféiné.'}]);
   assert.deepEqual([...result.counts.values()],[0,1]);
 });
+
+test('daily company rate includes zero-mention days and isolates collection routes', () => {
+  const day1 = {...answer, date:'2026-02-01', text:'NCO'};
+  const day2 = {...answer, date:'2026-02-02T20:00:00Z'};
+  const [api, consumer] = discoveryMentions(brandMatcher(project), prompts, [
+    day1, day2, {...day2,text:'NCO'}, {...day2,status:'Error'},
+    {...day2,promptText:'Compare Acme'}, {...day2,collection:'Consumer UI'},
+  ]);
+  assert.deepEqual([...api.days], [
+    ['2026-02-01',{captured:1,mentioned:0}], ['2026-02-02',{captured:2,mentioned:1}],
+  ]);
+  assert.deepEqual([...consumer.days], [['2026-02-02',{captured:1,mentioned:1}]]);
+});

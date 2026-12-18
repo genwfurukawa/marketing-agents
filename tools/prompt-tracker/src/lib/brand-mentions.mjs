@@ -59,10 +59,17 @@ export function discoveryMentions(matcher, prompts, answers) {
     if (target.brands.length || target.ambiguous.length) continue;
     const route = answerRoute(answer);
     const key = JSON.stringify(route);
-    if (!cohorts.has(key)) cohorts.set(key, {route, captured:0, counts:new Map(matcher.brands.map(b => [b, 0])), ambiguous:new Set()});
+    if (!cohorts.has(key)) cohorts.set(key, {route, captured:0, counts:new Map(matcher.brands.map(b => [b, 0])), ambiguous:new Set(), days:new Map()});
     const cohort = cohorts.get(key);
     cohort.captured++;
     const result = matcher.match(answer.text);
+    const day = answer.date?.slice(0, 10);
+    if (day) {
+      const daily = cohort.days.get(day) || {captured:0, mentioned:0};
+      daily.captured++;
+      if (result.brands.includes(matcher.brands[0])) daily.mentioned++;
+      cohort.days.set(day, daily);
+    }
     for (const alias of result.ambiguous) cohort.ambiguous.add(alias);
     for (const brand of result.brands) cohort.counts.set(brand, cohort.counts.get(brand) + 1);
   }

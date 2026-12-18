@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react';
 type Run = {id: string; status: string; message: string; lastSuccessAt?: string; summary?: {planned:number; captured:number; errors:number; collectionRequests:number; collectionCap:number}; scoringRequests?:number; scoringCap?:number; heldScores?:number};
 type Action = 'start' | 'resume' | 'close';
 
-export default function LocalRuns({project, onReview}: {project: string; onReview: (id: string) => Promise<void>}) {
+export default function LocalRuns({project, onComplete, onReview}: {project: string; onComplete: (signal:AbortSignal) => Promise<void>; onReview: (id: string) => Promise<void>}) {
   const [run, setRun] = useState<Run | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -13,6 +13,7 @@ export default function LocalRuns({project, onReview}: {project: string; onRevie
 
   useEffect(() => {
     const stop = new AbortController();
+    let syncedRun = '';
     async function refresh() {
       try {
         const response = await fetch(path, {signal: stop.signal});
@@ -20,7 +21,11 @@ export default function LocalRuns({project, onReview}: {project: string; onRevie
         if (!response.ok) throw new Error(state.error);
         if (!stop.signal.aborted) {
           setRun(state);
-          setStatusFailure('');
+          if (state?.status === 'Ready to review' && state.id !== syncedRun) {
+            await onComplete(stop.signal);
+            syncedRun = state.id;
+          }
+          if (!stop.signal.aborted) setStatusFailure('');
         }
       } catch (error) {
         if (!stop.signal.aborted) setStatusFailure(error.message || 'Could not check this run.');
@@ -31,7 +36,7 @@ export default function LocalRuns({project, onReview}: {project: string; onRevie
     void refresh();
     const timer = setInterval(refresh, 4000);
     return () => { stop.abort(); clearInterval(timer); };
-  }, [path]);
+  }, [path, onComplete]);
 
   async function update(action: Action) {
     if (action === 'close' && !window.confirm('Close this run? Saved files will be kept. Check the provider first if a request may still be running.')) return;
