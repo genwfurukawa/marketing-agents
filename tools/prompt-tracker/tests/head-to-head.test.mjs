@@ -27,3 +27,11 @@ test('suggestions are stale after answer edits, prompt changes or competitor rem
  assert.equal(await currentSuggestion(answer,{...prompt,version:2},project),false);
  assert.equal(await currentSuggestion(answer,prompt,{...project,competitors:[]}),false);
 });
+
+test('report keeps routes separate and counts held answers only as awaiting review', async () => {
+ const {comparisonReport}=await import('../src/lib/head-to-head.mjs');
+ const base={promptId:'p',status:'Captured',engine:'ChatGPT',collection:'API',date:'2026-11-09',h2hCompetitor:'Other',h2hOutcome:'tie'};
+ const report=comparisonReport([{...base,assessmentReviewed:true},{...base,collection:'Consumer UI',assessmentReviewed:false}], [{id:'p',group:'Comparison'}]);
+ assert.match(report,/API[^\n]*\n0 wins, 0 losses, 1 ties, 0 not compared; 0 awaiting/);
+ assert.match(report,/Consumer UI[^\n]*\n0 wins, 0 losses, 0 ties, 0 not compared; 1 awaiting/);
+});

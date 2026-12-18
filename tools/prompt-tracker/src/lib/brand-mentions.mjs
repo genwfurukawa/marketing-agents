@@ -43,6 +43,11 @@ export function brandMatcher(project) {
   return {brands, match};
 }
 
+export function answerRoute(answer) {
+  const search = answer.search && answer.search !== 'Unknown' ? 'Search ' + answer.search.toLowerCase() : 'Search mode unknown';
+  return [answer.engine, answer.collection || 'Consumer UI', answer.provider || '', answer.model || '', search];
+}
+
 export function discoveryMentions(matcher, prompts, answers) {
   if (!matcher) return [];
   const discovery = new Map(prompts.filter(p => p.group === 'Discovery').map(p => [p.id, p]));
@@ -52,7 +57,7 @@ export function discoveryMentions(matcher, prompts, answers) {
     if (!prompt || answer.status !== 'Captured' || !answer.text?.trim()) continue;
     const target = matcher.match(answer.promptText || prompt.text);
     if (target.brands.length || target.ambiguous.length) continue;
-    const route = [answer.engine, answer.collection || 'Consumer UI', answer.provider || '', answer.model || '', answer.search || 'Unknown'];
+    const route = answerRoute(answer);
     const key = JSON.stringify(route);
     if (!cohorts.has(key)) cohorts.set(key, {route, captured:0, counts:new Map(matcher.brands.map(b => [b, 0])), ambiguous:new Set()});
     const cohort = cohorts.get(key);
