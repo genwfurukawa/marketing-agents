@@ -11,7 +11,10 @@ const seed=JSON.parse(readFileSync(new URL('./examples/workspace.json',import.me
 const path=fileURLToPath(new URL('./.data/workspace.sqlite',import.meta.url));
 function localError(req:any){const host=String(req.headers.host||'');if(!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host))return 'Local connections only';
  if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&req.headers.origin!==`http://${host}`))return 'Origin rejected';return '';}
-function api(server:any, brightData:{key:string;zone:string}){const store=workspaceStore(path,seed);const inventory=inventoryStore(fileURLToPath(new URL('./.data/inventory.sqlite',import.meta.url)));
+function api(server:any){
+ const env=loadEnv(server.config.mode,fileURLToPath(new URL('.',import.meta.url)),['BRIGHTDATA_API_KEY','BRIGHTDATA_UNLOCKER_ZONE']);
+ const brightData={key:env.BRIGHTDATA_API_KEY?.trim()||'',zone:env.BRIGHTDATA_UNLOCKER_ZONE?.trim()||'unlocker'};
+const store=workspaceStore(path,seed);const inventory=inventoryStore(fileURLToPath(new URL('./.data/inventory.sqlite',import.meta.url)));
  let fetchingSource=false;
  server.httpServer?.once('close',()=>{store.close();inventory.close();});
  server.middlewares.use('/api/inventory',async(req:any,res:any)=>{
@@ -65,10 +68,4 @@ function api(server:any, brightData:{key:string;zone:string}){const store=worksp
    const version=store.save(parsed.data,payload.version);return version===null?json({error:'Another tab changed this workspace. Export current work and reload.'},409):json({version});
   }catch{return json({error:'Local storage failed'},500);}
  });}
-export default defineConfig(({mode})=>{
- const env=loadEnv(mode,fileURLToPath(new URL('.',import.meta.url)),['BRIGHTDATA_API_KEY','BRIGHTDATA_UNLOCKER_ZONE']);
- const brightData={key:env.BRIGHTDATA_API_KEY?.trim()||'',zone:env.BRIGHTDATA_UNLOCKER_ZONE?.trim()||'unlocker'};
- const configure=(server:any)=>api(server,brightData);
- return {plugins:[react(),{name:'local-workspace',configureServer:configure,configurePreviewServer:configure}],
-  server:{host:'127.0.0.1'},preview:{host:'127.0.0.1'}};
-});
+export default defineConfig({plugins:[react(),{name:'local-workspace',configureServer:api,configurePreviewServer:api}],server:{host:'127.0.0.1'},preview:{host:'127.0.0.1'}});
