@@ -1,14 +1,20 @@
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
 import sys
+import sqlite3
+import threading
 import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import brightdata
 import local_run
+import score
+from head_to_head import WRITER_FIELDS
+from test_head_to_head import jev_response, openai_response
 from brightdata import atomic_json, output_lock
 
 
@@ -59,7 +65,7 @@ class LocalRunTest(unittest.TestCase):
             collect.assert_not_called()
             save.assert_not_called()
 
-    def test_start_imports_then_scores_only_the_new_run(self):
+    def test_legacy_collection_resumes_into_import_and_score(self):
         config = {'providers': [{'provider': 'BrightData'}], 'maxRequests': 10}
         atomic_json(self.root / 'providers.json', config, [])
         atomic_json(self.root / 'scorers.json', {'maxRequests': 5}, [])
@@ -70,13 +76,67 @@ class LocalRunTest(unittest.TestCase):
              patch.object(local_run, 'run_cohort', side_effect=lambda *a: stages.append('collect') or 0), \
              patch.object(local_run.subprocess, 'run', side_effect=lambda *a, **kw: stages.append('import')) as save, \
              patch.object(local_run, 'run_scoring', side_effect=lambda *a: (stages.append('score') or (0, False))) as score:
-            run = self.command('start')
+            self.put('collect')
+            (self.runs / 'run-id').mkdir()
+            atomic_json(self.runs / 'run-id' / 'input.json', {'workspace':workspace,'config':config,'scorers':{'maxRequests':5}}, [])
+            run = self.command('resume')
             completed = self.command('status')
         self.assertEqual(stages, ['collect', 'import', 'score'])
         self.assertEqual(completed['status'], 'Ready to review')
         self.assertIn('lastSuccessAt', completed)
         self.assertEqual(save.call_args.args[0][-1], run['id'])
         self.assertEqual(score.call_args.args[0][-2:], ['--local-run-id', run['id']])
+
+    def test_comparison_visible_before_last_fetch_and_resume_reuses_paid_results(self):
+        workspace = json.loads((local_run.ROOT / 'examples/workspace.json').read_text())
+        discovery = workspace['prompts'][0]
+        comparison = {**discovery, 'id':'c', 'group':'Comparison', 'competitor':'Example Mail'}
+        workspace['prompts'] = [comparison, discovery]
+        dbpath = self.root / 'workspace.sqlite'
+        with closing(sqlite3.connect(dbpath)) as db, db:
+            db.execute('CREATE TABLE workspace (id INTEGER PRIMARY KEY, data TEXT, version INTEGER)')
+            db.execute('INSERT INTO workspace VALUES(1,?,1)', (json.dumps(workspace),))
+        config = json.loads((local_run.ROOT / 'examples/providers.brightdata.json').read_text())
+        config['providers'] = config['providers'][:1]
+        config['providers'][0]['fallback']['model'] = 'fixture'
+        atomic_json(self.root / 'providers.json', config, [])
+        atomic_json(self.root / 'scorers.json', {'openaiModel':'fixture', 'maxRequests':2}, [])
+        visible = threading.Event()
+        apply = score.apply_suggestions
+        def publish(*args):
+            result = apply(*args)
+            visible.set()
+            return result
+        def provider(url, payload, key):
+            if 'typesafe' in url:
+                return jev_response({'feature_winner':'tie','head_to_head':'yes','recommendation':'none'})
+            return openai_response(dict.fromkeys(WRITER_FIELDS))
+        attempts = []
+        def collect(runner, task, route):
+            prompt = task['prompt']
+            if prompt['group'] == 'Discovery':
+                self.assertTrue(visible.wait(5), 'Score must publish while the last fetch is still waiting')
+                rows = score.read_workspace(dbpath)['answers']
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]['scoringSuggestion']['outcome'], 'tie')
+                attempts.append(1)
+                if len(attempts) == 1:
+                    raise brightdata.Pause('Still waiting for discovery')
+            task.update(status='Captured', collection='Consumer UI', answer='Both offer tradeoffs.',
+                        completedAt='2026-12-18T01:02:03Z')
+        with patch.object(brightdata.Runner, 'collect', collect), \
+             patch('run.env_file', return_value={'BRIGHTDATA_API_KEY':'fake-bright','OPENAI_API_KEY':'fake-openai'}), \
+             patch.object(local_run, 'env_file', return_value={'TYPESAFE_API_KEY':'fake-jev','OPENAI_API_KEY':'fake-openai'}), \
+             patch.object(score, 'post', side_effect=provider) as post, \
+             patch.object(local_run, 'apply_suggestions', side_effect=publish):
+            self.command('start', 'demo')
+            self.assertEqual(self.command('status', 'demo')['status'], 'Needs review')
+            self.command('resume', 'demo')
+            result = self.command('status', 'demo')
+        self.assertEqual(result['status'], 'Ready to review')
+        self.assertEqual(result['scoringRequests'], 2)
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(len(score.read_workspace(dbpath)['answers']), 2)
 
     def test_held_scores_finish_collection_and_offer_manual_review(self):
         self.put('score')

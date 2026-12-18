@@ -8,7 +8,7 @@ import {sourceOwner} from '../src/lib/source-ownership.mjs';
 import {workspaceSchema} from '../src/lib/validation.ts';
 import {workspaceStore} from '../src/storage.mjs';
 
-export function importLocalRun(database, directory, projectId, runId) {
+export function importLocalRun(database, directory, projectId, runId, captureId) {
   const store = workspaceStore(database, {});
   try {
     const {data, version} = store.read();
@@ -17,7 +17,9 @@ export function importLocalRun(database, directory, projectId, runId) {
     const prompts = new Map(data.prompts.filter(p => p.projectId === projectId).map(p => [p.id, p]));
     const existing = new Set(data.answers.map(a => a.id));
     const added = [];
-    for (const file of readdirSync(directory).filter(name => /^[0-9a-f]{24}\.json$/.test(name)).sort()) {
+    if (captureId && !/^[0-9a-f]{24}$/.test(captureId)) throw new Error('Invalid capture ID.');
+    const files = captureId ? [captureId + '.json'] : readdirSync(directory).filter(name => /^[0-9a-f]{24}\.json$/.test(name)).sort();
+    for (const file of files) {
       const capture = JSON.parse(readFileSync(join(directory, file), 'utf8'));
       if (capture.status !== 'Captured') continue;
       if (file !== capture.id + '.json' || capture.prompt?.projectId !== projectId) {

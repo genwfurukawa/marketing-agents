@@ -1,24 +1,28 @@
 """Run a saved, local Bright Data cohort through import and optional scoring."""
 
 import argparse
-from contextlib import redirect_stdout
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, redirect_stdout
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import subprocess
+import threading
 from types import SimpleNamespace
 from uuid import uuid4
 
-from brightdata import atomic_json, output_lock, run_cohort
-from run import digest, manifest_for, now
-from score import read_workspace, run_scoring
+from brightdata import MAX_CONCURRENT_TASKS, atomic_json, output_lock, run_cohort
+from run import digest, env_file, manifest_for, now
+from score import Scorer, apply_suggestions, read_workspace, run_scoring, scoring_job, validate_scorers
+from head_to_head import VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / '.data'
 RUNS = DATA / 'local-runs'
-PHASES = {'collect': 'Collecting answers', 'import': 'Saving answers', 'score': 'Scoring comparisons'}
+PHASES = {'pipeline': 'Collecting answers and scoring comparisons', 'collect': 'Collecting answers', 'import': 'Saving answers', 'score': 'Scoring comparisons'}
 NEXT_STEPS = {
+    'pipeline': 'Check collection and scoring progress, then resume this run. Saved answers and verdicts are available in the dashboard.',
     'collect': 'Check your provider keys before resuming. If this run reached its request limit or has an unknown submission, check the provider’s history before starting another round.',
     'import': 'Check that the tracked prompts still match and the workspace has room, then resume.',
     'score': 'Check the scorer setup and holds before resuming. Imported answers are available to review.',
@@ -73,7 +77,78 @@ def start(project):
     directory.mkdir(mode=0o700)
     atomic_json(directory / 'input.json', {'workspace': snapshot, 'config': config,
                                           'scorers': read(DATA / 'scorers.json')}, [])
-    return {'id': run_id, 'phase': 'collect', 'status': 'Running', 'message': PHASES['collect']}
+    return {'id': run_id, 'phase': 'pipeline', 'status': 'Running', 'message': PHASES['pipeline']}
+
+
+def collect_and_score(project, state, inputs, node, save):
+    directory = RUNS / state['id']
+    captures = directory / 'captures'
+    database = DATA / 'workspace.sqlite'
+    env = DATA.parent / '.env'
+    manifest = manifest_for(inputs['workspace'], project, inputs['config']['providers'],
+                            inputs['config'].get('repetitions', 1))
+    run_id = digest({'manifest': manifest, 'run': state['id']})[:24]
+    config = inputs.get('scorers')
+    writes = threading.Lock()
+    futures = []
+    scorer = None
+    # Only local writes share this lock. Provider calls use independent fetch and score pools.
+    def score_answer(job):
+        artifact = scorer.work(job)
+        with writes:
+            applied, skipped = apply_suggestions(database, project, [artifact])
+            if applied:
+                save(workspaceRevision=state.get('workspaceRevision', 0) + 1)
+        return artifact['status'], skipped
+
+    with ExitStack() as resources:
+        scorer_setup_failed = False
+        invalid_jobs = 0
+        if config is not None and any(p['group'] == 'Comparison' for p in manifest['prompts']):
+            try:
+                validate_scorers(config)
+                output = directory / 'scores'
+                output.mkdir(exist_ok=True)
+                resources.enter_context(output_lock(output))
+                scorer = Scorer(output, config, env_file(env),
+                                digest({'localRun': state['id'], 'version': VERSION, 'config': config})[:24])
+            except (ValueError, OSError):
+                scorer_setup_failed = True
+
+        pool = resources.enter_context(ThreadPoolExecutor(max_workers=MAX_CONCURRENT_TASKS))
+
+        def captured(identity, prompt):
+            nonlocal invalid_jobs
+            with writes:
+                subprocess.run([node, '--experimental-strip-types', str(ROOT / 'scripts/import-local-run.mjs'),
+                                str(database), str(captures), project, state['id'], identity],
+                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                save(workspaceRevision=state.get('workspaceRevision', 0) + 1)
+            if scorer is None or prompt['group'] != 'Comparison':
+                return
+            # Score the frozen capture. apply_suggestions checks for edits before saving.
+            capture = read(captures / (identity + '.json'))
+            answer = {**prompt, 'id': state['id'] + ':' + identity, 'text': capture['answer'], 'status': 'Captured'}
+            try:
+                job = scoring_job(config, inputs['workspace']['projects'][0], prompt, answer)
+            except ValueError:
+                invalid_jobs += 1
+                return
+            futures.append(pool.submit(score_answer, job))
+
+        args = SimpleNamespace(output=str(captures), env=str(env), dry_run=False)
+        incomplete = run_cohort(args, inputs['config'], manifest, run_id, captured)
+        results = [future.result() for future in futures]
+    receipt = read(captures / 'manifest.json') or {}
+    held = sum(status == 'Hold' for status, _ in results)
+    progress = {'summary': receipt.get('summary', {})}
+    if scorer:
+        progress.update(scoringRequests=scorer.state['requestsUsed'], scoringCap=config['maxRequests'], heldScores=held)
+    if incomplete or scorer_setup_failed or invalid_jobs or any(skipped or status not in ('Scored', 'Hold') for status, skipped in results):
+        save(**progress, status='Needs review', message=NEXT_STEPS['score'] if scorer_setup_failed or invalid_jobs else NEXT_STEPS['pipeline'])
+    else:
+        message = f'Automatic scoring held {held} for review.' if held else 'Review the results in Answer evidence.'
+        save(**progress, status='Ready to review', lastSuccessAt=now(), message='Answers saved. ' + message)
 
 
 def advance(project, state, node):
@@ -86,6 +161,10 @@ def advance(project, state, node):
         state.update(changes)
         atomic_json(index_path(project), state, [])
 
+    if state['phase'] == 'pipeline':
+        return collect_and_score(project, state, inputs, node, save)
+
+    # Older interrupted runs retain their original staged manifests and request ledgers.
     if state['phase'] == 'collect':
         config = inputs['config']
         manifest = manifest_for(inputs['workspace'], project, config['providers'], config.get('repetitions', 1))

@@ -139,6 +139,11 @@ class HTTPFailure(Exception):
         super().__init__(f'Provider HTTP {code}')
 
 
+def capture_id(run_id, prompt, route, repetition):
+    from run import digest
+    return digest({'run': run_id, 'prompt': prompt, 'route': route, 'repetition': repetition})[:24]
+
+
 class Runner:
     def __init__(self, out, manifest, run_id, config, env):
         self.out, self.manifest, self.run_id = out, manifest, run_id
@@ -383,8 +388,8 @@ class Runner:
             self.save(task)
 
     def work(self, prompt, route, repetition):
-        from run import digest, now
-        identity = digest({'run': self.run_id, 'prompt': prompt, 'route': route, 'repetition': repetition})[:24]
+        from run import now
+        identity = capture_id(self.run_id, prompt, route, repetition)
         path = self.out / (identity + '.json')
         task = json.loads(path.read_text()) if path.exists() else {
             'id': identity, 'runId': self.run_id, 'prompt': prompt, 'engine': route['label'],
@@ -403,7 +408,7 @@ class Runner:
         return task['status']
 
 
-def run_cohort(args, config, manifest, run_id):
+def run_cohort(args, config, manifest, run_id, on_capture=None):
     from run import env_file
     count = len(manifest['prompts']) * len(manifest['providers']) * manifest['repetitions']
     print(f'{count} results; {MAX_CONCURRENT_TASKS} workers; up to 3 Bright Data attempts then API fallback; run {run_id}.')
@@ -418,11 +423,17 @@ def run_cohort(args, config, manifest, run_id):
     with output_lock(out):
         runner = Runner(out, manifest, run_id, config, env_file(args.env))
         with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_TASKS) as pool:
-            futures = [pool.submit(runner.work, prompt, route, repetition)
+            futures = {pool.submit(runner.work, prompt, route, repetition): (prompt, route, repetition)
                        for prompt in manifest['prompts'] for route in manifest['providers']
-                       for repetition in range(1, manifest['repetitions'] + 1)]
+                       for repetition in range(1, manifest['repetitions'] + 1)}
             try:
-                statuses = [future.result() for future in as_completed(futures)]
+                statuses = []
+                for future in as_completed(futures):
+                    status = future.result()
+                    statuses.append(status)
+                    if on_capture and status == 'Captured':
+                        prompt, route, repetition = futures[future]
+                        on_capture(capture_id(run_id, prompt, route, repetition), prompt)
             finally:
                 runner.stop.set()
         runner.state['summary'] = {

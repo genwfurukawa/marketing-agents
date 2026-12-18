@@ -170,14 +170,7 @@ class Scorer:
         return task
 
 
-def run_scoring(argv=None):
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--project', required=True); parser.add_argument('--config', required=True)
-    parser.add_argument('--output', required=True); parser.add_argument('--env')
-    parser.add_argument('--database', default=str(DEFAULT_DB)); parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--local-run-id', help='Only score captures imported by this local run.')
-    args = parser.parse_args(argv)
-    config = json.loads(Path(args.config).read_text())
+def validate_scorers(config):
     if not isinstance(config,dict) or not isinstance(config.get('comparisons',{}),dict):
         raise ValueError('Scorer configuration and comparisons must be JSON objects.')
     config.setdefault('jevModel', JEV_MODEL); config.setdefault('maxRequests', 50)
@@ -187,6 +180,33 @@ def run_scoring(argv=None):
         raise ValueError('Configure a pinned Jev model, not a moving latest alias.')
     if type(config['maxRequests']) is not int or config['maxRequests'] < 1:
         raise ValueError('maxRequests must be a positive integer.')
+
+
+def scoring_job(config, project, prompt, answer):
+    pair = config.get('comparisons', {}).get(prompt['id'], {})
+    if not isinstance(pair, dict):
+        raise ValueError('Comparison configuration must be an object.')
+    pair = dict(pair)
+    for field in ('competitor', 'feature', 'subjectProduct'):
+        value = answer.get(field, prompt.get(field))
+        if value and pair.get(field) and pair[field] != value:
+            raise ValueError(f'Prompt and scorer disagree on {field} for {prompt["id"]}.')
+        if value:
+            pair[field] = value
+    context = context_for(project, prompt, answer, pair)
+    decision_request(context)  # Preflight the entire cohort before spending.
+    return {'answerId': answer['id'], 'projectId': project['id'], 'pair': pair, 'context': context}
+
+
+def run_scoring(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--project', required=True); parser.add_argument('--config', required=True)
+    parser.add_argument('--output', required=True); parser.add_argument('--env')
+    parser.add_argument('--database', default=str(DEFAULT_DB)); parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--local-run-id', help='Only score captures imported by this local run.')
+    args = parser.parse_args(argv)
+    config = json.loads(Path(args.config).read_text())
+    validate_scorers(config)
     workspace = read_workspace(args.database)
     project = next((p for p in workspace['projects'] if p['id'] == args.project), None)
     if not project:
@@ -199,19 +219,7 @@ def run_scoring(argv=None):
         prompt = prompts.get(answer['promptId']) if answer['projectId'] == args.project else None
         if not prompt or prompt['group'] != 'Comparison' or answer['status'] != 'Captured':
             continue
-        pair = config.get('comparisons', {}).get(prompt['id'], {})
-        if not isinstance(pair, dict):
-            raise ValueError('Comparison configuration must be an object.')
-        pair = dict(pair)
-        for field in ('competitor', 'feature', 'subjectProduct'):
-            value = answer.get(field, prompt.get(field))
-            if value and pair.get(field) and pair[field] != value:
-                raise ValueError(f'Prompt and scorer disagree on {field} for {prompt["id"]}.')
-            if value:
-                pair[field] = value
-        context = context_for(project, prompt, answer, pair)
-        decision_request(context)  # Preflight the entire cohort before spending.
-        jobs.append({'answerId': answer['id'], 'projectId': args.project, 'pair': pair, 'context': context})
+        jobs.append(scoring_job(config, project, prompt, answer))
     print(f'{len(jobs)} Comparison answers; at most {config["maxRequests"]} paid HTTP requests; five workers. No automatic retries.')
     if args.dry_run or not jobs:
         return 0, False

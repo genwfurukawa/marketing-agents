@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 
-type Run = {id: string; status: string; message: string; lastSuccessAt?: string; summary?: {planned:number; captured:number; errors:number; collectionRequests:number; collectionCap:number}; scoringRequests?:number; scoringCap?:number; heldScores?:number};
+type Run = {id: string; status: string; message: string; lastSuccessAt?: string; workspaceRevision?:number; summary?: {planned:number; captured:number; errors:number; collectionRequests:number; collectionCap:number}; scoringRequests?:number; scoringCap?:number; heldScores?:number};
 type Action = 'start' | 'resume' | 'close';
 
 export default function LocalRuns({project, onComplete, onReview}: {project: string; onComplete: (signal:AbortSignal) => Promise<void>; onReview: (id: string) => Promise<void>}) {
@@ -14,22 +14,27 @@ export default function LocalRuns({project, onComplete, onReview}: {project: str
   useEffect(() => {
     const stop = new AbortController();
     let syncedRun = '';
+    let refreshing = false;
     async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
       try {
         const response = await fetch(path, {signal: stop.signal});
         const state = await response.json();
         if (!response.ok) throw new Error(state.error);
         if (!stop.signal.aborted) {
           setRun(state);
-          if (state?.status === 'Ready to review' && state.id !== syncedRun) {
+          const revision = state && [state.id, state.workspaceRevision, state.status].join('/');
+          if ((state?.workspaceRevision || state?.status === 'Ready to review') && revision !== syncedRun) {
             await onComplete(stop.signal);
-            syncedRun = state.id;
+            syncedRun = revision;
           }
           if (!stop.signal.aborted) setStatusFailure('');
         }
       } catch (error) {
         if (!stop.signal.aborted) setStatusFailure(error.message || 'Could not check this run.');
       } finally {
+        refreshing = false;
         if (!stop.signal.aborted) setLoading(false);
       }
     }
