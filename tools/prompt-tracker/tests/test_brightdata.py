@@ -397,6 +397,9 @@ class CollectionTests(unittest.TestCase):
         with patch.dict('os.environ', self.env), patch.object(bd.Runner, 'request', side_effect=AssertionError('Repeated completed run')):
             self.assertEqual(bd.run_cohort(args, {}, manifest, run.digest(manifest)[:24]), 0)
 
+        summary = json.loads((self.out / 'manifest.json').read_text())['summary']
+        self.assertEqual((summary['planned'], summary['captured'], summary['errors']), (7, 7, 0))
+
     def test_cli_import_preserves_actual_route_and_skips_pending(self):
         import csv
         workspace_path = self.out / 'workspace.fixture'

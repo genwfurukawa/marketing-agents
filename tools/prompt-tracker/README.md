@@ -17,6 +17,14 @@ npm run dev
 
 Open the localhost URL printed by Vite. The synthetic Demo Studio project contains four example prompts and no real results. Create your project, add buyer questions and competitors, then export a JSON backup. Data saves to `.data/workspace.sqlite` on this computer. No account setup is needed. Local operation is not a hosted multi-user service; keep the default loopback binding. `npm run build` and `npm start` serve the built dashboard locally with the same SQLite API.
 
+## Tracked brand mentions
+
+The Overview and Markdown report count each configured brand once per saved, unbranded Discovery answer. Counts are separate for each surface, collection method, provider, model and search setting. Failed captures and questions naming a tracked brand stay outside the denominator. This runs locally on saved text, including earlier captures, with no provider requests.
+
+Use Project settings to add optional aliases, one `Brand = Alias` per line. The report uses the current list. Check common-word aliases against the original answers. A name shared by two configured brands is flagged and excluded from their counts. Human-reviewed recommendations and comparison verdicts remain separate.
+
+For a small first run, activate four Discovery and two Comparison prompts on one surface, one repetition. With scoring enabled, the two comparisons use up to four successful-path scorer requests in total. Discovery requires none. Collection requests include submission, polling, downloads and any fallback attempts.
+
 ## Run from the dashboard
 
 In the prompt library, each prompt version can record a buyer persona, product, feature, and one target competitor from the project. The prompt CSV uses `persona`, `subjectProduct`, `feature`, and `competitor`. Local captures keep these fields on the answer, so the answer evidence CSV can be grouped by the original targets after a prompt changes. Older untagged answers have no recorded targets.

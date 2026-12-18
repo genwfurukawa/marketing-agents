@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 
-type Run = {id: string; status: string; message: string; lastSuccessAt?: string};
+type Run = {id: string; status: string; message: string; lastSuccessAt?: string; summary?: {planned:number; captured:number; errors:number; collectionRequests:number; collectionCap:number}; scoringRequests?:number; scoringCap?:number; heldScores?:number};
 type Action = 'start' | 'resume' | 'close';
 
 export default function LocalRuns({project, onReview}: {project: string; onReview: (id: string) => Promise<void>}) {
@@ -66,6 +66,8 @@ export default function LocalRuns({project, onReview}: {project: string; onRevie
       {(run?.status === 'Ready to review' || interrupted) &&
         <button className="button ghost" onClick={() => onReview(run.id).catch(error => setFailure(error.message))}>Review results</button>}
     </div>
+    {run?.summary && <p>{run.summary.captured} / {run.summary.planned} answers captured · {run.summary.errors} errors · {run.summary.collectionRequests} / {run.summary.collectionCap} collection requests</p>}
+    {run?.scoringRequests !== undefined && <p>{run.scoringRequests} / {run.scoringCap} scoring requests · {run.heldScores} held for review</p>}
     {run?.lastSuccessAt && <p>Last completed run: {new Date(run.lastSuccessAt).toLocaleString()}</p>}
     {(failure || statusFailure) && <p role="alert">{failure || statusFailure}</p>}
   </article>;

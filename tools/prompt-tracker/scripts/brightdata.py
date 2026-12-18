@@ -425,6 +425,11 @@ def run_cohort(args, config, manifest, run_id):
                 statuses = [future.result() for future in as_completed(futures)]
             finally:
                 runner.stop.set()
+        runner.state['summary'] = {
+            'planned': count, 'captured': statuses.count('Captured'), 'errors': statuses.count('Error'),
+            'collectionRequests': runner.state['requestsUsed'], 'collectionCap': runner.cap,
+        }
+        atomic_json(out / 'manifest.json', runner.state, runner.secrets)
         print(f"Captured {statuses.count('Captured')}/{count}; HTTP requests {runner.state['requestsUsed']}/{runner.cap}. "
               'Pending tasks resume with the same command. SubmissionUnknown needs provider-history review.')
         return 0 if all(s == 'Captured' for s in statuses) else 1

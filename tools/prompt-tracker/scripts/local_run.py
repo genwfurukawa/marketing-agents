@@ -85,7 +85,11 @@ def advance(project, state, node):
         manifest = manifest_for(inputs['workspace'], project, config['providers'], config.get('repetitions', 1))
         # Keep task identities stable on resume and distinct across separate rounds.
         args = SimpleNamespace(output=str(captures), env=str(env), dry_run=False)
-        if run_cohort(args, config, manifest, digest({'manifest': manifest, 'run': state['id']})[:24]):
+        incomplete = run_cohort(args, config, manifest, digest({'manifest': manifest, 'run': state['id']})[:24])
+        receipt = read(captures / 'manifest.json') or {}
+        if 'summary' in receipt:
+            save(summary=receipt['summary'])
+        if incomplete:
             raise ValueError('Collection needs review')
         save(phase='import', message=PHASES['import'])
     if state['phase'] == 'import':
@@ -104,6 +108,10 @@ def advance(project, state, node):
             '--output', str(directory / 'scores'), '--env', str(env),
             '--database', str(DATA / 'workspace.sqlite'), '--local-run-id', state['id'],
         ])
+        score_manifest = read(directory / 'scores' / 'manifest.json') or {}
+        if 'requestsUsed' in score_manifest:
+            save(scoringRequests=score_manifest['requestsUsed'], scoringCap=inputs['scorers'].get('maxRequests', 50),
+                 heldScores=held)
         if unfinished:
             save(status='Needs review', message=NEXT_STEPS['score'])
             return
