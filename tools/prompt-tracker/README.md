@@ -17,6 +17,31 @@ npm run dev
 
 Open the localhost URL printed by Vite. The synthetic Demo Studio project contains four example prompts and no real results. Create your project, add buyer questions and competitors, then export a JSON backup. Data saves to `.data/workspace.sqlite` on this computer. No account setup is needed. Local operation is not a hosted multi-user service; keep the default loopback binding. `npm run build` and `npm start` serve the built dashboard locally with the same SQLite API.
 
+## Tracked brand mentions
+
+The Overview and Markdown report count each configured brand once per saved, unbranded Discovery answer. Counts are separate for each surface, collection method, provider, model and search setting. Failed captures and questions naming a tracked brand stay outside the denominator. This runs locally on saved text, including earlier captures, with no provider requests.
+
+Use Project settings to add optional aliases, one `Brand = Alias` per line. The report uses the current list. Check common-word aliases against the original answers. A name shared by two configured brands is flagged and excluded from their counts. Human-reviewed recommendations and comparison verdicts remain separate.
+
+For a small first run, activate four Discovery and two Comparison prompts on one surface, one repetition. With scoring enabled, the two comparisons use up to four successful-path scorer requests in total. Discovery requires none. Collection requests include submission, polling, downloads and any fallback attempts.
+
+## Run from the dashboard
+
+In the prompt library, each prompt version can record a buyer persona, product, feature, and one target competitor from the project. The prompt CSV uses `persona`, `subjectProduct`, `feature`, and `competitor`. Local captures keep these fields on the answer, so the answer evidence CSV can be grouped by the original targets after a prompt changes. Older untagged answers have no recorded targets.
+
+For comparison scoring, select the target competitor on the prompt or supply it in the scorer configuration. When both specify a target, they must agree. The buyer persona is a reporting label.
+
+
+Set up a saved project with active prompts. A helper can copy `examples/providers.brightdata.json` to `.data/providers.json`, fill in the exact available fallback models and select the surfaces to collect. Set a positive `maxRequests` and provide the selected provider keys in the existing local `.env` file. The limit counts requests, including retries and polls. Set spending caps with your providers. For optional comparison suggestions, copy and configure `examples/scorers.json` as `.data/scorers.json` and add its keys. These local files are ignored by Git.
+
+To extract positive and negative claims, set `maxClaimRequests` in the scorer configuration (the example allows 10 per run). This separate limit applies to OpenAI calls for claim labels. A missing or zero limit leaves claim extraction off. The tracker checks captured answers across prompt groups for the company name, product or configured aliases. It shows selected passages in Overview and Answer evidence. A source link appears only when the model attributes the statement to a URL among the answer's citations. A label describes the answer's wording; factual accuracy is unassessed.
+
+Open the client project and click **Run now** under **Local runs**. The dashboard runs one workflow at a time. It saves each answer as it arrives. When comparison scoring is configured, up to five scoring workers run alongside the five collection workers. Overview updates while the remaining answers are being fetched. Click **Review results** to reload the workspace and open the evidence. Human review still controls which labels enter recommendation metrics. If automatic scoring holds a saved answer, the run can finish and you can review that answer manually.
+
+If a run stops, use **Resume run**. It keeps the original inputs and request limits, uses saved snapshots, and reuses saved captures and scores. If a run reaches its request limit, changing the setup applies to future rounds. If the collector or scorer holds an unknown submission, check the provider's history before starting another round. **Close run** keeps the saved files and lets you start a new round when you decide to do so. A rejected setup, incomplete capture, or changed prompt can require help from the person who set up the project.
+
+This release starts runs on demand. For backup, finish or stop active work, close the dashboard, and copy the full `.data/` directory, including both SQLite files and `local-runs/`. Store `.env` separately in a secure place. Confirm you can open a backup copy before relying on it.
+
 ## Run your own API cohort
 
 1. Copy `.env.example` to `.env` and supply your own API keys. Never commit that file.
@@ -208,7 +233,7 @@ keys or making requests. Normal scoring makes up to two paid requests per answer
 with five workers, bounded by one durable `maxRequests` cap (not a dollar budget).
 It performs no automatic retries. OpenAI requests set `store: false`.
 
-Refresh the dashboard after scoring. In **Answer evidence**, open a Comparison
+Validated Jev verdicts enter head-to-head metrics automatically. Reviewed manual outcomes take precedence, and manual drafts await review. In **Answer evidence**, open a Comparison
 answer and review **Head-to-head labels**. **Use suggested labels** copies the
 suggestion into editable labels and resets review. You can also set comparison
 labels manually. Use **Edit capture** to confirm review afterward. Scoring itself
@@ -218,7 +243,7 @@ Suggestions are stored alongside the answer, with scorer/model versions,
 source-text hash, exact receipt text and offsets. Raw scorer responses remain in
 the ignored output folder, separate from collection captures. Quotes must bind to
 actual answer text; the same canonical matcher permits case/whitespace variants
-while retaining the snapshot's exact characters. Missing receipts, invalid
+while retaining the snapshot's exact characters. Unmatched or missing quotes are omitted. Invalid
 provider judgments, incomplete output, off-pair overall picks and unsupported
 input sizes are held, not converted into negative labels. No answer/roster is
 silently truncated to make it fit. Holds never enter metrics.

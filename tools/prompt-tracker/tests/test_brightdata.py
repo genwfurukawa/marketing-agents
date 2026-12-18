@@ -119,7 +119,7 @@ class CollectionTests(unittest.TestCase):
 
     def test_poll_and_download_transient_failures_never_resubmit(self):
         r = self.runner()
-        responses = iter([{'snapshot_id': 's'}, bd.HTTPFailure(429, '0'), {'status': 'running'},
+        responses = iter([{'snapshot_id': 's'}, bd.HTTPFailure(429, '0'), {'status': 'starting'}, {'status': 'running'},
                           {'status': 'ready'}, {'status': 'building'}, TimeoutError(),
                           [{'answer_text': 'Recovered snapshot'}]])
         methods = []
@@ -396,6 +396,9 @@ class CollectionTests(unittest.TestCase):
             self.assertEqual(bd.run_cohort(args, {}, manifest, run.digest(manifest)[:24]), 0)
         with patch.dict('os.environ', self.env), patch.object(bd.Runner, 'request', side_effect=AssertionError('Repeated completed run')):
             self.assertEqual(bd.run_cohort(args, {}, manifest, run.digest(manifest)[:24]), 0)
+
+        summary = json.loads((self.out / 'manifest.json').read_text())['summary']
+        self.assertEqual((summary['planned'], summary['captured'], summary['errors']), (7, 7, 0))
 
     def test_cli_import_preserves_actual_route_and_skips_pending(self):
         import csv

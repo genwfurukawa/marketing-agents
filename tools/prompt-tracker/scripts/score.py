@@ -12,6 +12,7 @@ import threading
 import urllib.error
 import urllib.request
 
+import claim_signals
 from brightdata import atomic_json, output_lock, MAX_CONCURRENT_TASKS
 from run import digest, env_file, now
 from head_to_head import VERSION, JEV_MODEL, context_for, decision_request, parse_decisions, writer_payload, parse_writer, checked_score
@@ -52,6 +53,16 @@ def apply_suggestions(path, project_id, artifacts):
             prompt = prompts.get(answer['promptId']) if answer else None
             if not answer or not prompt:
                 skipped += 1
+                continue
+            if artifact.get('kind') == 'claimSignals':
+                urls = [url.strip() for field in ('ownedCitations','thirdPartyCitations')
+                        for url in answer.get(field,'').splitlines() if url.strip()]
+                if digest(claim_signals.context_for(project,answer,urls)) != artifact['contextHash']:
+                    skipped += 1
+                    continue
+                if answer.get('claimSignals') != artifact['score']:
+                    answer['claimSignals'] = artifact['score']
+                    applied += 1
                 continue
             try:
                 context = context_for(project, prompt, answer, artifact['pair'])
@@ -99,9 +110,9 @@ def post(url, payload, key):
 
 
 class Scorer:
-    def __init__(self, output, config, env, run_id):
+    def __init__(self, output, config, env, run_id, required_keys=('TYPESAFE_API_KEY', 'OPENAI_API_KEY')):
         self.output, self.config, self.run_id = output, config, run_id
-        self.keys = {name: env.get(name, '').strip() for name in ('TYPESAFE_API_KEY', 'OPENAI_API_KEY')}
+        self.keys = {name: env.get(name, '').strip() for name in required_keys}
         for name, key in self.keys.items():
             if not key or not key.isascii() or any(c.isspace() or not c.isprintable() for c in key):
                 raise ValueError('Missing or invalid ' + name)
@@ -170,13 +181,7 @@ class Scorer:
         return task
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--project', required=True); parser.add_argument('--config', required=True)
-    parser.add_argument('--output', required=True); parser.add_argument('--env')
-    parser.add_argument('--database', default=str(DEFAULT_DB)); parser.add_argument('--dry-run', action='store_true')
-    args = parser.parse_args()
-    config = json.loads(Path(args.config).read_text())
+def validate_scorers(config):
     if not isinstance(config,dict) or not isinstance(config.get('comparisons',{}),dict):
         raise ValueError('Scorer configuration and comparisons must be JSON objects.')
     config.setdefault('jevModel', JEV_MODEL); config.setdefault('maxRequests', 50)
@@ -186,6 +191,33 @@ def main():
         raise ValueError('Configure a pinned Jev model, not a moving latest alias.')
     if type(config['maxRequests']) is not int or config['maxRequests'] < 1:
         raise ValueError('maxRequests must be a positive integer.')
+
+
+def scoring_job(config, project, prompt, answer):
+    pair = config.get('comparisons', {}).get(prompt['id'], {})
+    if not isinstance(pair, dict):
+        raise ValueError('Comparison configuration must be an object.')
+    pair = dict(pair)
+    for field in ('competitor', 'feature', 'subjectProduct'):
+        value = answer.get(field, prompt.get(field))
+        if value and pair.get(field) and pair[field] != value:
+            raise ValueError(f'Prompt and scorer disagree on {field} for {prompt["id"]}.')
+        if value:
+            pair[field] = value
+    context = context_for(project, prompt, answer, pair)
+    decision_request(context)  # Preflight the entire cohort before spending.
+    return {'answerId': answer['id'], 'projectId': project['id'], 'pair': pair, 'context': context}
+
+
+def run_scoring(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--project', required=True); parser.add_argument('--config', required=True)
+    parser.add_argument('--output', required=True); parser.add_argument('--env')
+    parser.add_argument('--database', default=str(DEFAULT_DB)); parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--local-run-id', help='Only score captures imported by this local run.')
+    args = parser.parse_args(argv)
+    config = json.loads(Path(args.config).read_text())
+    validate_scorers(config)
     workspace = read_workspace(args.database)
     project = next((p for p in workspace['projects'] if p['id'] == args.project), None)
     if not project:
@@ -193,16 +225,15 @@ def main():
     prompts = {p['id']: p for p in workspace['prompts'] if p['projectId'] == args.project}
     jobs = []
     for answer in workspace['answers']:
+        if args.local_run_id and answer.get('localRunId') != args.local_run_id:
+            continue
         prompt = prompts.get(answer['promptId']) if answer['projectId'] == args.project else None
         if not prompt or prompt['group'] != 'Comparison' or answer['status'] != 'Captured':
             continue
-        pair = config.get('comparisons', {}).get(prompt['id'], {})
-        context = context_for(project, prompt, answer, pair)
-        decision_request(context)  # Preflight the entire cohort before spending.
-        jobs.append({'answerId': answer['id'], 'projectId': args.project, 'pair': pair, 'context': context})
+        jobs.append(scoring_job(config, project, prompt, answer))
     print(f'{len(jobs)} Comparison answers; at most {config["maxRequests"]} paid HTTP requests; five workers. No automatic retries.')
     if args.dry_run or not jobs:
-        return
+        return 0, False
     output = Path(args.output); output.mkdir(parents=True, exist_ok=True)
     identity = digest({'version': VERSION, 'jobs': jobs, 'jevModel': config['jevModel'], 'openaiModel': config['openaiModel']})[:24]
     with output_lock(output):
@@ -214,8 +245,16 @@ def main():
                 scorer.stop.set()
         applied, skipped = apply_suggestions(args.database, args.project, artifacts)
     print(f'Saved {applied} suggestions; {skipped} changed inputs skipped. Refresh the dashboard and review suggestions in Answer evidence.')
-    print('Task status: '+', '.join(f'{status}={sum(a["status"]==status for a in artifacts)}' for status in ('Scored','Hold','SubmissionUnknown','Pending','JevDone')))
-    if any(a['status'] != 'Scored' for a in artifacts) or skipped:
+    counts = {status: sum(a['status'] == status for a in artifacts)
+              for status in ('Scored', 'Hold', 'SubmissionUnknown', 'Pending', 'JevDone')}
+    print('Task status: ' + ', '.join(f'{status}={count}' for status, count in counts.items()))
+    unfinished = bool(skipped or counts['Scored'] + counts['Hold'] != len(artifacts))
+    return counts['Hold'], unfinished
+
+
+def main(argv=None):
+    held, unfinished = run_scoring(argv)
+    if held or unfinished:
         raise SystemExit(1)
 
 

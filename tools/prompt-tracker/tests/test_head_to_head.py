@@ -82,10 +82,12 @@ class ContractTests(unittest.TestCase):
         self.assertIsNone(h2h.locate_quote(text,'It supports billing.'))
         self.assertIsNone(h2h.locate_quote(text,'Cafe\u0301 supports α-level workflows.'))
 
-    def test_required_missing_or_invented_receipt_rejects_entire_score(self):
+    def test_missing_or_invented_quote_is_omitted_and_verdict_survives(self):
         _,_,_,_,context,writer,decisions=example()
         for quote in [None,'Acme is best at everything.']:
-            with self.subTest(quote=quote),self.assertRaises(ValueError):h2h.checked_score(context,decisions,{**writer,'recommendationQuote':quote})
+            result=h2h.checked_score(context,decisions,{**writer,'recommendationQuote':quote})
+            self.assertEqual(result['outcome'],'we_win')
+            self.assertIsNone(result['evidence']['recommendationQuote'])
         with self.assertRaises(ValueError):h2h.checked_score(context,decisions,{**writer,'subjectAssessment':'A generic claim without an identity.'})
 
     def test_context_requires_exact_prompt_identity_and_configured_competitor(self):
