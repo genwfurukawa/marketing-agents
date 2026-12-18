@@ -200,6 +200,15 @@ def run_scoring(argv=None):
         if not prompt or prompt['group'] != 'Comparison' or answer['status'] != 'Captured':
             continue
         pair = config.get('comparisons', {}).get(prompt['id'], {})
+        if not isinstance(pair, dict):
+            raise ValueError('Comparison configuration must be an object.')
+        pair = dict(pair)
+        for field in ('competitor', 'feature', 'subjectProduct'):
+            value = answer.get(field, prompt.get(field))
+            if value and pair.get(field) and pair[field] != value:
+                raise ValueError(f'Prompt and scorer disagree on {field} for {prompt["id"]}.')
+            if value:
+                pair[field] = value
         context = context_for(project, prompt, answer, pair)
         decision_request(context)  # Preflight the entire cohort before spending.
         jobs.append({'answerId': answer['id'], 'projectId': args.project, 'pair': pair, 'context': context})

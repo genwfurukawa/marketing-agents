@@ -19,6 +19,11 @@ Open the localhost URL printed by Vite. The synthetic Demo Studio project contai
 
 ## Run from the dashboard
 
+In the prompt library, each prompt version can record a buyer persona, product, feature, and one target competitor from the project. The prompt CSV uses `persona`, `subjectProduct`, `feature`, and `competitor`. Local captures keep these fields on the answer, so the answer evidence CSV can be grouped by the original targets after a prompt changes. Older untagged answers have no recorded targets.
+
+For comparison scoring, select the target competitor on the prompt or supply it in the scorer configuration. When both specify a target, they must agree. The buyer persona is a reporting label.
+
+
 Set up a saved project with active prompts. A helper can copy `examples/providers.brightdata.json` to `.data/providers.json`, fill in the exact available fallback models and select the surfaces to collect. Set a positive `maxRequests` and provide the selected provider keys in the existing local `.env` file. The limit counts requests, including retries and polls. Set spending caps with your providers. For optional comparison suggestions, copy and configure `examples/scorers.json` as `.data/scorers.json` and add its keys. These local files are ignored by Git.
 
 Open the client project and click **Run now** under **Local runs**. The dashboard runs one workflow at a time. It uses the existing five collection workers, saves the completed cohort to the workspace, and optionally scores the new comparison answers only. Click **Review results** to reload the workspace and open the evidence. Human review still controls which labels enter recommendation metrics. If automatic scoring holds a saved answer, the run can finish and you can review that answer manually.

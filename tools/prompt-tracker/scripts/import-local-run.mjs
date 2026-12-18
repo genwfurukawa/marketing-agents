@@ -2,6 +2,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+import {promptDimensions} from '../src/lib/prompt-dimensions.mjs';
 import {safeURL} from '../src/lib/core.mjs';
 import {sourceOwner} from '../src/lib/source-ownership.mjs';
 import {workspaceSchema} from '../src/lib/validation.ts';
@@ -32,7 +33,7 @@ export function importLocalRun(database, directory, projectId, runId) {
       const owned = url => sourceOwner(url, project).kind === 'First-party';
       added.push({
         id, localRunId: runId, projectId, promptId: prompt.id, promptVersion: prompt.version,
-        promptText: prompt.text, engine: capture.engine, status: 'Captured', date: capture.completedAt,
+        promptText: prompt.text, ...promptDimensions(capture.prompt), engine: capture.engine, status: 'Captured', date: capture.completedAt,
         text: capture.answer, collection: capture.collection, provider: capture.provider,
         model: capture.model || capture.requestedModel, searchBackend: capture.searchBackend,
         search: capture.searchEnabled === true ? 'Enabled' : capture.searchEnabled === false ? 'Disabled' : 'Unknown',
