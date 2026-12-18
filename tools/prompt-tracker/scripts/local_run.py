@@ -102,7 +102,7 @@ def collect_and_score(project, state, inputs, node, save):
             applied, skipped = apply_suggestions(database, project, [artifact])
             if applied:
                 save(workspaceRevision=state.get('workspaceRevision', 0) + 1)
-        return artifact['status'], skipped
+        return artifact['status'], skipped, claim_only
 
     with ExitStack() as resources:
         scorer_setup_failed = False
@@ -135,15 +135,15 @@ def collect_and_score(project, state, inputs, node, save):
         def captured(identity, prompt):
             nonlocal invalid_jobs
             with writes:
-                subprocess.run([node, '--experimental-strip-types', str(ROOT / 'scripts/import-local-run.mjs'),
+                imported = subprocess.run([node, '--experimental-strip-types', str(ROOT / 'scripts/import-local-run.mjs'),
                                 str(database), str(captures), project, state['id'], identity],
-                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                               check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
                 save(workspaceRevision=state.get('workspaceRevision', 0) + 1)
             # Score the frozen capture. apply_suggestions checks for edits before saving.
             capture = read(captures / (identity + '.json'))
             answer = {**prompt, 'id': state['id'] + ':' + identity, 'text': capture['answer'], 'status': 'Captured'}
             if claims:
-                ctx = claim_signals.context_for(inputs['workspace']['projects'][0], answer, capture.get('citations',[]))
+                ctx = claim_signals.context_for(inputs['workspace']['projects'][0], answer, json.loads(imported.stdout))
                 futures.append(pool.submit(score_answer, {'answerId':answer['id'],'context':ctx}, True))
             if scorer is None or prompt['group'] != 'Comparison':
                 return
@@ -158,14 +158,16 @@ def collect_and_score(project, state, inputs, node, save):
         incomplete = run_cohort(args, inputs['config'], manifest, run_id, captured)
         results = [future.result() for future in futures]
     receipt = read(captures / 'manifest.json') or {}
-    held = sum(status == 'Hold' for status, _ in results)
+    held = sum(status == 'Hold' for status, _, _ in results)
+    claim_holds = sum(status == 'Hold' and claim_only for status, _, claim_only in results)
     progress = {'summary': receipt.get('summary', {})}
     if claims:
         progress.update(claimRequests=claims.state['requestsUsed'],claimCap=config['maxClaimRequests'])
-    progress['heldScores'] = held
+    progress['heldScores'] = held - claim_holds
+    progress['heldClaims'] = claim_holds
     if scorer:
-        progress.update(scoringRequests=scorer.state['requestsUsed'], scoringCap=config['maxRequests'], heldScores=held)
-    if incomplete or scorer_setup_failed or invalid_jobs or any(skipped or status not in ('Scored', 'Hold') for status, skipped in results):
+        progress.update(scoringRequests=scorer.state['requestsUsed'], scoringCap=config['maxRequests'])
+    if incomplete or scorer_setup_failed or invalid_jobs or any(skipped or status not in ('Scored', 'Hold') for status, skipped, _ in results):
         save(**progress, status='Needs review', message=NEXT_STEPS['score'] if scorer_setup_failed or invalid_jobs else NEXT_STEPS['pipeline'])
     else:
         message = f'Automatic scoring held {held} for review.' if held else 'Review the results in Answer evidence.'

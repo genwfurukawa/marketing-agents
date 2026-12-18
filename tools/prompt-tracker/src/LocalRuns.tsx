@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 
-type Run = {id: string; status: string; message: string; lastSuccessAt?: string; workspaceRevision?:number; summary?: {planned:number; captured:number; errors:number; collectionRequests:number; collectionCap:number}; scoringRequests?:number; scoringCap?:number; claimRequests?:number; claimCap?:number; heldScores?:number};
+type Run = {id: string; status: string; message: string; lastSuccessAt?: string; workspaceRevision?:number; summary?: {planned:number; captured:number; errors:number; collectionRequests:number; collectionCap:number}; scoringRequests?:number; scoringCap?:number; claimRequests?:number; claimCap?:number; heldClaims?:number; heldScores?:number};
 type Action = 'start' | 'resume' | 'close';
 
 export default function LocalRuns({project, onComplete, onReview}: {project: string; onComplete: (signal:AbortSignal) => Promise<void>; onReview: (id: string) => Promise<void>}) {
@@ -78,7 +78,8 @@ export default function LocalRuns({project, onComplete, onReview}: {project: str
     </div>
     {run?.summary && <p>{run.summary.captured} / {run.summary.planned} answers captured · {run.summary.errors} errors · {run.summary.collectionRequests} / {run.summary.collectionCap} collection requests</p>}
     {run?.claimRequests !== undefined && <p>{run.claimRequests} / {run.claimCap} claim scoring requests</p>}
-    {!!run?.heldScores && <p>{run.heldScores} held for review</p>}
+    {!!run?.heldClaims && <p>Claim scores held for review · {run.heldClaims}</p>}
+    {!!run?.heldScores && <p>Comparison scores held for review · {run.heldScores}</p>}
     {run?.scoringRequests !== undefined && <p>{run.scoringRequests} / {run.scoringCap} comparison scoring requests</p>}
     {run?.lastSuccessAt && <p>Last completed run: {new Date(run.lastSuccessAt).toLocaleString()}</p>}
     {(failure || statusFailure) && <p role="alert">{failure || statusFailure}</p>}

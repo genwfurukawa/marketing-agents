@@ -8,7 +8,7 @@ import {sourceOwner} from '../src/lib/source-ownership.mjs';
 import {workspaceSchema} from '../src/lib/validation.ts';
 import {workspaceStore} from '../src/storage.mjs';
 
-export function importLocalRun(database, directory, projectId, runId, captureId) {
+export function importLocalRun(database, directory, projectId, runId, captureId, onCapture) {
   const store = workspaceStore(database, {});
   try {
     const {data, version} = store.read();
@@ -30,8 +30,9 @@ export function importLocalRun(database, directory, projectId, runId, captureId)
         throw new Error('A tracked prompt changed. Restore the matching prompt before importing this run.');
       }
       const id = runId + ':' + capture.id;
-      if (existing.has(id)) continue;
       const urls = (capture.citations || []).filter(safeURL);
+      onCapture?.(urls);
+      if (existing.has(id)) continue;
       const owned = url => sourceOwner(url, project).kind === 'First-party';
       added.push({
         id, localRunId: runId, projectId, promptId: prompt.id, promptVersion: prompt.version,
@@ -63,7 +64,10 @@ export function importLocalRun(database, directory, projectId, runId, captureId)
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    importLocalRun(...process.argv.slice(2));
+    const [database, directory, project, runId, captureId] = process.argv.slice(2);
+    let urls = [];
+    importLocalRun(database, directory, project, runId, captureId, selected => { urls = selected; });
+    if (captureId) process.stdout.write(JSON.stringify(urls));
   } catch {
     process.exitCode = 1;
   }

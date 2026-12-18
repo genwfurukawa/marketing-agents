@@ -110,6 +110,9 @@ class LocalRunTest(unittest.TestCase):
             return result
         def provider(url, payload, key):
             if payload.get('text', {}).get('format', {}).get('name') == 'claim_signals':
+                self.assertEqual(json.loads(payload['input'][1]['content'])['sources'], [])
+                if 'Discovery fixture' in payload['input'][1]['content']:
+                    return {'status':'incomplete'}
                 return openai_response({'claims':[{'passage':1,'quote':workspace['projects'][0]['name'] + ' lacks exports.','polarity':'negative','source':None}]})
             if 'typesafe' in url:
                 return jev_response({'feature_winner':'tie','head_to_head':'yes','recommendation':'none'})
@@ -125,7 +128,10 @@ class LocalRunTest(unittest.TestCase):
                 attempts.append(1)
                 if len(attempts) == 1:
                     raise brightdata.Pause('Still waiting for discovery')
-            task.update(status='Captured', collection='Consumer UI', answer=workspace['projects'][0]['name'] + ' lacks exports.',
+            text = workspace['projects'][0]['name'] + ' lacks exports.'
+            if prompt['group'] == 'Discovery':
+                text += ' Discovery fixture.'
+            task.update(status='Captured', collection='Consumer UI', answer=text, citations=['https://example.com:invalid-port/doc'],
                         completedAt='2026-12-18T01:02:03Z')
         with patch.object(brightdata.Runner, 'collect', collect), \
              patch('run.env_file', return_value={'BRIGHTDATA_API_KEY':'fake-bright','OPENAI_API_KEY':'fake-openai'}), \
@@ -140,9 +146,12 @@ class LocalRunTest(unittest.TestCase):
         self.assertEqual(result['scoringRequests'], 2)
         self.assertEqual(post.call_count, 4)
         self.assertEqual(result['claimRequests'], 2)
-        for answer in score.read_workspace(dbpath)['answers']:
-            self.assertEqual(answer['claimSignals']['claims'], [
-                {'quote':answer['text'],'polarity':'negative','source':None}])
+        self.assertEqual((result['heldClaims'], result['heldScores']), (1, 0))
+        answers = score.read_workspace(dbpath)['answers']
+        comparison_answer = next(a for a in answers if a['promptId'] == comparison['id'])
+        self.assertEqual(comparison_answer['claimSignals']['claims'], [
+            {'quote':comparison_answer['text'],'polarity':'negative','source':None}])
+        self.assertNotIn('claimSignals', next(a for a in answers if a['promptId'] == discovery['id']))
         self.assertEqual(len(score.read_workspace(dbpath)['answers']), 2)
 
     def test_held_scores_finish_collection_and_offer_manual_review(self):
