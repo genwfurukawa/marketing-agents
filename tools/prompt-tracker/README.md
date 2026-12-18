@@ -108,6 +108,19 @@ Bright Data reference: [ChatGPT scraper and trigger payload](https://brightdata.
 
 ## Site inventory and source ownership
 
+Under **Most cited sources**, click **Fetch page** to read a recorded HTTPS
+citation. Each click fetches one page using the inventory's existing fetch
+and robots rules. The result is a preview. It does not add pages to the
+client's inventory, create embeddings, or require an API key.
+
+For pages that return no readable text, the optional **Try rendered page
+(paid)** action uses Bright Data Web Unlocker. In the local `.env` file,
+set `BRIGHTDATA_API_KEY` to a key with access to Web Unlocker and set
+`BRIGHTDATA_UNLOCKER_ZONE` if your zone has a name other than `unlocker`.
+Restart the dashboard after changing these settings. Each click sends the
+recorded citation URL to Bright Data for rendering. The inventory's URL
+and robots rules still apply.
+
 Open **Site inventory** for a client and add its domains or subdomains. Each
 entry has a **Copy scrape command** button. Run the command from
 `tools/prompt-tracker` with `OPENAI_API_KEY` configured in `.env`:

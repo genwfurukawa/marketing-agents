@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {load} from 'cheerio';
 import robotsParser from 'robots-parser';
-import {EMBEDDING_MODEL, EMBEDDING_DIMENSIONS} from '../src/inventory-store.mjs';
+import {EMBEDDING_MODEL, EMBEDDING_DIMENSIONS, domainHost} from '../src/inventory-store.mjs';
 
 const USER_AGENT = 'SuperMarketersInventory/1.0';
 const MAX_BYTES = 2_000_000;
@@ -55,6 +55,8 @@ export async function publicRequest(value, host, redirects=0, allowed=()=>true) 
   return result.redirect ? publicRequest(result.redirect,host,redirects+1,allowed) : result;
 }
 
+export class NoReadablePageError extends Error {}
+
 export function parsePage(response) {
   if (response.status !== 200) throw Error('Page returned HTTP ' + response.status + '.');
   if (!/text\/html|application\/xhtml\+xml/i.test(response.type)) throw Error('Page is not HTML.');
@@ -67,7 +69,7 @@ export function parsePage(response) {
   const root=$('main').first().length ? $('main').first() : $('article').first().length ? $('article').first() : $('body');
   root.find('p,h1,h2,h3,h4,li,tr,br').prepend('\n');
   const content=root.text().split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
-  if (!content) throw Error('No readable page content; JavaScript rendering is not included.');
+  if (!content) throw new NoReadablePageError('No readable page content in the returned HTML.');
   const hash=createHash('sha256').update(JSON.stringify({title,description,content})).digest('hex');
   return {url:response.url,title,description,content,canonical,robots,hash,status:response.status};
 }
@@ -90,6 +92,84 @@ export async function embedPage(page, key) {
   return result.data[0].embedding;
 }
 
+async function readRobotsPolicy(host, get) {
+  const robotsURL = `https://${host}/robots.txt`;
+  const robots = await get(robotsURL);
+  if (robots.status !== 200 && robots.status !== 404) {
+    throw Error('Cannot establish robots policy: HTTP ' + robots.status + '.');
+  }
+  const policy = robotsParser(robotsURL, robots.status === 200 ? robots.body : '');
+  if (policy.getCrawlDelay(USER_AGENT) > 0) {
+    throw Error('This site requests a crawl delay; paced crawling is not supported yet.');
+  }
+  const allowed = url => {
+    const check = new URL(url);
+    check.hostname = host;
+    return policy.isAllowed(check.href, USER_AGENT) !== false;
+  };
+  return {policy, allowed};
+}
+
+/**
+ * @param {string} value
+ * @param {{request?: typeof publicRequest, render?: (url: string) =>
+ *   Promise<{status: number, type: string, body: string, url: string}>}} [options]
+ */
+export async function fetchCitedPage(value, {request = publicRequest, render} = {}) {
+  const host = domainHost(new URL(value).hostname);
+  const url = scopedURL(value, host);
+  const get = (target, allowed) => request(target, host, 0, allowed);
+  const {allowed} = await readRobotsPolicy(host, get);
+  if (!allowed(url)) throw Error('Blocked by robots.txt.');
+  return parsePage(await (render ? render(url) : get(url, allowed)));
+}
+
+export async function fetchBrightDataPage(url, {key, zone = 'unlocker', send = fetch}) {
+  let response;
+  try {
+    response = await send('https://api.brightdata.com/request', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(60_000),
+      headers: {'Authorization':'Bearer ' + key,'Content-Type':'application/json'},
+      body: JSON.stringify({zone,url,format:'raw',render:true}),
+    });
+  } catch {
+    throw Error('Could not reach Bright Data. Try again later.');
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    if ([401,403].includes(response.status)) {
+      throw Error('Bright Data refused the request. Check your API key and Web Unlocker zone.');
+    }
+    throw Error('Bright Data returned HTTP ' + response.status + '.');
+  }
+  const type = response.headers.get('content-type') || '';
+  if (!/text\/html|application\/xhtml\+xml/i.test(type) || !response.body) {
+    await response.body?.cancel();
+    throw Error('Bright Data did not return an HTML page.');
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let length = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > MAX_BYTES) {
+        await reader.cancel();
+        throw Error('Rendered response exceeds the 2 MB limit.');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return {status:response.status,type,body:Buffer.concat(chunks).toString('utf8'),url};
+}
+
 export async function refreshInventory(store, domainId, {request=publicRequest,embed,key,maxPages=200,signal}={}) {
   if (!Number.isInteger(maxPages)||maxPages<1||maxPages>1000) throw Error('maxPages must be between 1 and 1000.');
   const domain=store.domain(domainId); if (!domain) throw Error('Unknown domain.');
@@ -102,12 +182,7 @@ export async function refreshInventory(store, domainId, {request=publicRequest,e
   const issues=[];let fetched=0,indexed=0;
   try {
     const origin=`https://${domain.host}`;
-    const robots=await get(origin+'/robots.txt');
-    if (robots.status!==200 && robots.status!==404) throw Error('Cannot establish robots policy: HTTP '+robots.status+'.');
-    const policy=robotsParser(origin+'/robots.txt',robots.status===200?robots.body:'');
-    const allowed=url=>{const check=new URL(url);check.hostname=domain.host;return policy.isAllowed(check.href,USER_AGENT)!==false;};
-    const delay=policy.getCrawlDelay(USER_AGENT)||0;
-    if (delay>0) throw Error('This site requests a crawl delay; paced crawling is not supported yet.');
+    const {policy,allowed}=await readRobotsPolicy(domain.host,get);
     const maps=[...policy.getSitemaps(),origin+'/sitemap.xml',origin+'/sitemap_index.xml',origin+'/wp-sitemap.xml'];
     const requiredMaps=new Set(policy.getSitemaps());
     const seen=new Set(), urls=new Set();let found=false;
