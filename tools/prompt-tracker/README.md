@@ -231,7 +231,7 @@ keys or making requests. Normal scoring makes up to two paid requests per answer
 with five workers, bounded by one durable `maxRequests` cap (not a dollar budget).
 It performs no automatic retries. OpenAI requests set `store: false`.
 
-Refresh the dashboard after scoring. In **Answer evidence**, open a Comparison
+Validated Jev verdicts enter head-to-head metrics automatically. Reviewed manual outcomes take precedence, and manual drafts await review. In **Answer evidence**, open a Comparison
 answer and review **Head-to-head labels**. **Use suggested labels** copies the
 suggestion into editable labels and resets review. You can also set comparison
 labels manually. Use **Edit capture** to confirm review afterward. Scoring itself
@@ -241,7 +241,7 @@ Suggestions are stored alongside the answer, with scorer/model versions,
 source-text hash, exact receipt text and offsets. Raw scorer responses remain in
 the ignored output folder, separate from collection captures. Quotes must bind to
 actual answer text; the same canonical matcher permits case/whitespace variants
-while retaining the snapshot's exact characters. Missing receipts, invalid
+while retaining the snapshot's exact characters. Unmatched or missing quotes are omitted. Invalid
 provider judgments, incomplete output, off-pair overall picks and unsupported
 input sizes are held, not converted into negative labels. No answer/roster is
 silently truncated to make it fit. Holds never enter metrics.

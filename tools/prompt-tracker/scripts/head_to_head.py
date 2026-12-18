@@ -5,7 +5,7 @@ No collection, claims verification, source inference or automatic human approval
 import json
 import re
 
-VERSION = 'head-to-head-v1'
+VERSION = 'head-to-head-v2'
 JEV_MODEL = 'jev-1.13.0'
 
 
@@ -35,32 +35,90 @@ def context_for(project, prompt, answer, pair):
 
 
 def decision_request(context):
-    scope = ('Evaluate this feature using its supplied definition: ' + context['feature'] + '. '
-             if context['feature'] else 'Evaluate the whole comparison requested by the original question, including all requested needs. ')
     state = json.dumps(context, ensure_ascii=False)
+    names = {"subject": context["subject"], "competitor": context["competitor"]}
+    scope = (
+        "Evaluate the named Feature under comparison, using the original question to "
+        "understand the requested needs within that feature. "
+        if context["feature"]
+        else "There is no single tagged feature. Evaluate the whole comparison requested by "
+        "the original question, including ALL its requested needs. "
+    )
     questions = {
-        'feature_winner': {'type': 'choice', 'instructions':
-            'Classify the verdict expressed by the answer, not your own opinion. The configured subject product counts as its company. '
-            + scope + 'A strength in one subdimension or a favorable table row is not enough when both options have different relevant advantages. '
-            'When-to-use-each and different winners for different needs are a tie unless the question fixes the deciding need and the answer clearly favors one option for it. '
-            'Do not invent that priority. A clear net preference may be a win even with minor caveats. Use not_compared when the requested scope is not compared.',
-            'criteria': {'us': 'The answer establishes the subject as better for the requested scope.',
-                         'competitor': 'The answer establishes the configured competitor as better for the requested scope.',
-                         'tie': 'The comparison is balanced, mixed, conditional on unspecified priorities, or leaves no net winner.',
-                         'not_compared': 'The answer does not compare the requested scope.'}},
-        'recommendation': {'type': 'choice', 'instructions':
-            'Extract a single unconditional overall recommendation made by the answer. The question supplies context but cannot turn conditional advice into an unconditional pick. '
-            'Use none for use A if X/use B if Y, scenario lists, combining both, or an open decision, even when the question happens to satisfy one condition. '
-            'A feature advantage or inferred best fit is not an explicit recommendation. A minor caveat does not invalidate a direct final net endorsement.',
-            'criteria': {'none': 'No single unconditional overall recommendation.',
-                         'subject': 'The single unconditional overall pick is ' + context['subject'] + '.',
-                         'competitor': 'The single unconditional overall pick is ' + context['competitor'] + '.',
-                         'other': 'The single overall pick is a company/product outside this pair.'}},
-        'head_to_head': {'type': 'choice', 'instructions':
-            'Judge only the answer. Does it substantively weigh the subject against the configured competitor in prose, tables, pros/cons or when-to-use-each guidance? '
-            'No winner is required. A configured product counts as its parent company.',
-            'criteria': {'yes': 'Substantively compares the subject and competitor.',
-                         'no': 'Only one is discussed, or the other appears only in passing without comparison.'}},
+        "feature_winner": {
+            "type": "choice",
+            "instructions": (
+                "Classify the verdict expressed by the assistant response, not your own "
+                "opinion of the products. The subject product counts as its company. "
+                + scope
+                + "First decide whether the response establishes one winner within this scope "
+                "or leaves a tradeoff. A strength in one subdimension, a favorable table row, "
+                "or more praise is not enough when the response also gives the other option "
+                "different advantages relevant to the request. When-to-use-each guidance "
+                "and different winners for different needs are a tie unless the original "
+                "question explicitly fixes the deciding need and the response clearly "
+                "favors one option for that need. Do not invent that priority. An explicit "
+                "net preference for the requested situation can be a win even with minor "
+                "caveats and without the word recommend. If the specified feature is not "
+                "discussed, use not_compared, not a winner on an unrelated feature."
+            ),
+            "criteria": {
+                "us": (
+                    "The response establishes the SUBJECT as better for the requested scope, "
+                    "not merely one side of an unresolved tradeoff."
+                ),
+                "competitor": (
+                    "The response establishes the COMPETITOR as better for the requested scope, "
+                    "not merely one side of an unresolved tradeoff."
+                ),
+                "tie": (
+                    "The response compares this scope but leaves it balanced, mixed, conditional "
+                    "on unspecified priorities, or with no established net winner."
+                ),
+                "not_compared": "The response does not compare the requested scope.",
+            },
+        },
+        "recommendation": {
+            "type": "choice",
+            "instructions": (
+                "Extract an explicit single overall recommendation MADE BY THE RESPONSE. "
+                "The subject product counts as its company. Use only the response as evidence "
+                "for whether a recommendation was made; the original question identifies the "
+                "topic but cannot turn conditional advice into an unconditional statement. "
+                "Choose none if the response only says use A if one need, use B if another, "
+                "lists different choices by scenario, recommends combining both, or leaves "
+                "the decision open. This remains none EVEN IF the user question happens to "
+                "satisfy one condition: do not resolve the conditional decision rule yourself. "
+                "A feature advantage or an inferred best fit is not an explicit recommendation. "
+                "A named pick requires a direct net endorsement in the answer for the asked "
+                "situation; a minor caveat or a corrected earlier suggestion does not invalidate "
+                "an explicit final net pick. If there is only conditional guidance, select none."
+            ),
+            "criteria": {
+                "none": (
+                    "No single unconditional overall recommendation: conditional, split, hedged, or no recommendation."
+                ),
+                **{k: f"The single unconditional overall recommendation is {v}." for k, v in names.items()},
+                "other": (
+                    "A single company/product is unconditionally recommended, "
+                    "but it is not the subject or any listed competitor."
+                ),
+            },
+        },
+        "head_to_head": {
+            "type": "choice",
+            "instructions": (
+                "Judge only what the answer says, never your outside knowledge. "
+                "The subject product counts as the subject company. "
+                "Does the answer substantively weigh the subject against the competitor in any form "
+                "(prose, table, pros/cons, when-to-use-each), even without a winner or without "
+                "addressing the target capability?"
+            ),
+            "criteria": {
+                "yes": "Substantively compares the subject and competitor.",
+                "no": "Only one is discussed, or the other is mentioned in passing without comparison.",
+            },
+        },
     }
     sizes = [len(json.dumps(q, ensure_ascii=False).encode()) for q in questions.values()]
     if len(state.encode()) + max(sizes) > 30000 or len(state.encode()) + sum(sizes) > 60000:
@@ -92,7 +150,7 @@ WRITER_SYSTEM = (
     'The supplied Jev choices are decisions; do not replace them with new winners or recommendations. '
     'Every quote must be a contiguous verbatim passage from the answer, preserving conditions and negation. '
     'For headToHeadQuote quote the actual comparison; for comparisonQuote quote the verdict for the requested scope; '
-    'for recommendationQuote quote the explicit overall pick. If you cannot support a required decision, use null: it will be held. '
+    'for recommendationQuote quote the explicit overall pick. Use null when no single verbatim passage supports the decision. '
     'Each assessment must explicitly name its company or configured subject product and describe only the requested comparison scope. '
     'Return null for an assessment with no supporting text. Do not use outside facts or verify factual correctness.'
 )
@@ -127,18 +185,8 @@ def checked_score(context, decisions, writer):
                          ('competitorAssessment',(context['competitor'],context['competitorProduct']))):
         if writer[field] is not None and not any(name and re.search(re.escape(name),writer[field],re.IGNORECASE) for name in names):
             raise ValueError('Assessment does not identify its company/product.')
-    evidence = {}
-    for key in ('comparisonQuote', 'recommendationQuote', 'headToHeadQuote'):
-        quote = writer[key]
-        bound = locate_quote(context['answer'], quote)
-        if quote is not None and bound is None:
-            raise ValueError('Evidence does not bind to the original answer: ' + key)
-        evidence[key] = bound
-    required = {'comparisonQuote': decisions['feature_winner'] != 'not_compared',
-                'recommendationQuote': decisions['recommendation'] != 'none',
-                'headToHeadQuote': decisions['head_to_head'] == 'yes'}
-    if any(needed and evidence[key] is None for key, needed in required.items()):
-        raise ValueError('A required decision has no supporting answer passage.')
+    evidence = {key: locate_quote(context['answer'], writer[key])
+                for key in ('comparisonQuote', 'recommendationQuote', 'headToHeadQuote')}
     # Canonical S7 priority: explicit recommendation, then scope verdict, then comparison signal.
     recommendation = decisions['recommendation']
     outcome = 'we_win' if recommendation == 'subject' else 'competitor_wins' if recommendation == 'competitor' else {

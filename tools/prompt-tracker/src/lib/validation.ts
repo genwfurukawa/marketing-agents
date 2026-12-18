@@ -6,7 +6,7 @@ const competitorDomain=z.object({name:text.min(1),domain:z.string().max(253).ref
 const competitorDomains=z.array(competitorDomain).max(100).superRefine((rules,ctx)=>{const owners=new Map<string,string>();for(const rule of rules){if(owners.has(rule.domain)&&owners.get(rule.domain)!==rule.name)ctx.addIssue({code:'custom',message:'A domain cannot belong to two competitors'});owners.set(rule.domain,rule.name);}});
 const outcome=z.enum(['we_win','competitor_wins','tie','not_compared']);
 const receipt=z.object({text:text.min(1),start:z.number().int().min(0),end:z.number().int().positive()}).nullable();
-const scoreSuggestion=z.object({version:z.literal('head-to-head-v1'),artifactId:id,textHash:z.string().regex(/^[a-f0-9]{64}$/),promptVersion:z.number().int().positive(),promptText:text,subject:text,competitor:text,
+const scoreSuggestion=z.object({version:z.enum(['head-to-head-v1','head-to-head-v2']),artifactId:id,textHash:z.string().regex(/^[a-f0-9]{64}$/),promptVersion:z.number().int().positive(),promptText:text,subject:text,competitor:text,
  outcome,mentioned:z.boolean(),recommended:z.boolean(),recommendedCompany:text.nullable(),subjectAssessment:text.nullable(),competitorAssessment:text.nullable(),scoredAt:text,
  pair:z.object({competitor:text,subjectProduct:text.optional(),competitorProduct:text.optional(),feature:text.optional()}),
  models:z.object({jev:text,openaiRequested:text,openaiReturned:text}),evidence:z.object({comparisonQuote:receipt,recommendationQuote:receipt,headToHeadQuote:receipt}),

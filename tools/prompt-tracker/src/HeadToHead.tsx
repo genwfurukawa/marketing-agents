@@ -3,14 +3,16 @@ import {comparisonMetrics,currentSuggestion,H2H_OUTCOMES} from './lib/head-to-he
 type Item=Record<string,any>;
 const label=(value:string)=>({we_win:'Client wins',competitor_wins:'Competitor wins',tie:'Tie',not_compared:'Not compared'}[value]||'Unscored');
 
-export function ComparisonSummary({answers,prompts}:{answers:Item[];prompts:Item[]}) {
+export function ComparisonSummary({answers,prompts,onOpen}:{answers:Item[];prompts:Item[];onOpen:(id:string)=>void}) {
  const stats=comparisonMetrics(answers,prompts);
- return <article className='panel settings-panel'><h2>Head-to-head comparisons</h2><p>Reviewed Comparison answers only. Win rate = wins ÷ (wins + losses + ties). Not-compared and unreviewed answers are excluded.</p>
-  <div className='summary-strip'><span><b>{stats.winRate===null?'—':stats.winRate+'%'}</b> win rate</span><span><b>{stats.wins}</b> wins</span><span><b>{stats.losses}</b> losses</span><span><b>{stats.ties}</b> ties</span><span><b>{stats.notCompared}</b> not compared</span><span><b>{stats.awaitingReview}</b> awaiting a reviewed verdict</span></div>
+ return <article className='panel settings-panel'><h2>Head-to-head comparisons</h2><p>Validated Jev verdicts and reviewed manual labels. Win rate = wins ÷ (wins + losses + ties). Not-compared answers are excluded from the rate.</p>
+  <div className='summary-strip'><span><b>{stats.winRate===null?'—':stats.winRate+'%'}</b> win rate</span><span><b>{stats.wins}</b> wins</span><span><b>{stats.losses}</b> losses</span><span><b>{stats.ties}</b> ties</span><span><b>{stats.notCompared}</b> not compared</span><span><b>{stats.awaitingReview}</b> awaiting a verdict</span></div>
+  <p>{stats.automatic} automated · {stats.decided+stats.notCompared-stats.automatic} manually reviewed</p>
   {stats.mixedRoutes&&<p className='method-note'>This view mixes collection routes or models. Use the existing surface and collection filters before comparing results.</p>}
-  <p className='method-note'>Keep prompt versions and collection conditions consistent when comparing weeks. These rates use reviewed answers, not every collected answer.</p>
-  {stats.competitors.length?<div className='table-wrap'><table><thead><tr><th>Competitor</th><th>Wins</th><th>Losses</th><th>Ties</th><th>Win rate</th></tr></thead><tbody>{stats.competitors.map(row=><tr key={row.name}><td>{row.name}</td><td>{row.wins}</td><td>{row.losses}</td><td>{row.ties}</td><td>{row.winRate===null?'—':row.winRate+'%'}</td></tr>)}</tbody></table></div>:<p>Score or manually label Comparison answers, then confirm review to start tracking wins.</p>}
+  <p className='method-note'>Keep prompt versions and collection conditions consistent when comparing weeks.</p>
+  {stats.competitors.length?<div className='table-wrap'><table><thead><tr><th>Competitor</th><th>Wins</th><th>Losses</th><th>Ties</th><th>Win rate</th></tr></thead><tbody>{stats.competitors.map(row=><tr key={row.name}><td>{row.name}</td><td>{row.wins}</td><td>{row.losses}</td><td>{row.ties}</td><td>{row.winRate===null?'—':row.winRate+'%'}</td></tr>)}</tbody></table></div>:<p>Run the scorer or review a comparison to start tracking wins.</p>}
   {!!stats.weeks.length&&<><h3>Weekly results (UTC)</h3><div className='table-wrap'><table><thead><tr><th>Week starting</th><th>Wins</th><th>Losses</th><th>Ties</th><th>Win rate</th></tr></thead><tbody>{stats.weeks.map(row=><tr key={row.week}><td>{row.week}</td><td>{row.wins}</td><td>{row.losses}</td><td>{row.ties}</td><td>{row.winRate===null?'—':row.winRate+'%'}</td></tr>)}</tbody></table></div></>}
+ <details><summary>View comparison answers</summary>{answers.filter(a=>a.status==='Captured'&&prompts.some(p=>p.id===a.promptId&&p.group==='Comparison')).map(a=><p key={a.id}><button className="button ghost" onClick={()=>onOpen(a.id)}>{a.h2hCompetitor||a.competitor||'Comparison'} · {a.date.slice(0,10)} · {a.automaticVerdict||a.assessmentReviewed?label(a.h2hOutcome):'Awaiting verdict'}</button></p>)}</details>
  </article>;
 }
 
