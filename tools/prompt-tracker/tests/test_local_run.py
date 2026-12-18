@@ -100,14 +100,17 @@ class LocalRunTest(unittest.TestCase):
         config['providers'] = config['providers'][:1]
         config['providers'][0]['fallback']['model'] = 'fixture'
         atomic_json(self.root / 'providers.json', config, [])
-        atomic_json(self.root / 'scorers.json', {'openaiModel':'fixture', 'maxRequests':2}, [])
+        atomic_json(self.root / 'scorers.json', {'openaiModel':'fixture', 'maxRequests':2,'maxClaimRequests':2}, [])
         visible = threading.Event()
         apply = score.apply_suggestions
         def publish(*args):
             result = apply(*args)
-            visible.set()
+            if args[2][0].get("kind") != "claimSignals":
+                visible.set()
             return result
         def provider(url, payload, key):
+            if payload.get('text', {}).get('format', {}).get('name') == 'claim_signals':
+                return openai_response({'claims':[{'passage':1,'quote':workspace['projects'][0]['name'] + ' lacks exports.','polarity':'negative','source':None}]})
             if 'typesafe' in url:
                 return jev_response({'feature_winner':'tie','head_to_head':'yes','recommendation':'none'})
             return openai_response(dict.fromkeys(WRITER_FIELDS))
@@ -122,7 +125,7 @@ class LocalRunTest(unittest.TestCase):
                 attempts.append(1)
                 if len(attempts) == 1:
                     raise brightdata.Pause('Still waiting for discovery')
-            task.update(status='Captured', collection='Consumer UI', answer='Both offer tradeoffs.',
+            task.update(status='Captured', collection='Consumer UI', answer=workspace['projects'][0]['name'] + ' lacks exports.',
                         completedAt='2026-12-18T01:02:03Z')
         with patch.object(brightdata.Runner, 'collect', collect), \
              patch('run.env_file', return_value={'BRIGHTDATA_API_KEY':'fake-bright','OPENAI_API_KEY':'fake-openai'}), \
@@ -135,7 +138,11 @@ class LocalRunTest(unittest.TestCase):
             result = self.command('status', 'demo')
         self.assertEqual(result['status'], 'Ready to review')
         self.assertEqual(result['scoringRequests'], 2)
-        self.assertEqual(post.call_count, 2)
+        self.assertEqual(post.call_count, 4)
+        self.assertEqual(result['claimRequests'], 2)
+        for answer in score.read_workspace(dbpath)['answers']:
+            self.assertEqual(answer['claimSignals']['claims'], [
+                {'quote':answer['text'],'polarity':'negative','source':None}])
         self.assertEqual(len(score.read_workspace(dbpath)['answers']), 2)
 
     def test_held_scores_finish_collection_and_offer_manual_review(self):

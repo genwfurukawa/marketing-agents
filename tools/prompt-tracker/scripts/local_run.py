@@ -14,6 +14,8 @@ from uuid import uuid4
 
 from brightdata import MAX_CONCURRENT_TASKS, atomic_json, output_lock, run_cohort
 from run import digest, env_file, manifest_for, now
+import claim_signals
+import score
 from score import Scorer, apply_suggestions, read_workspace, run_scoring, scoring_job, validate_scorers
 from head_to_head import VERSION
 
@@ -92,9 +94,10 @@ def collect_and_score(project, state, inputs, node, save):
     writes = threading.Lock()
     futures = []
     scorer = None
+    claims = None
     # Only local writes share this lock. Provider calls use independent fetch and score pools.
-    def score_answer(job):
-        artifact = scorer.work(job)
+    def score_answer(job, claim_only=False):
+        artifact = claim_signals.score_capture(claims, job, score.post) if claim_only else scorer.work(job)
         with writes:
             applied, skipped = apply_suggestions(database, project, [artifact])
             if applied:
@@ -115,6 +118,18 @@ def collect_and_score(project, state, inputs, node, save):
             except (ValueError, OSError):
                 scorer_setup_failed = True
 
+        if config and config.get('maxClaimRequests', 0):
+            try:
+                claim_config = {**config,'maxRequests':config['maxClaimRequests']}
+                validate_scorers(claim_config)
+                output = directory / 'claims'
+                output.mkdir(exist_ok=True)
+                resources.enter_context(output_lock(output))
+                claims = Scorer(output, claim_config, env_file(env),
+                                digest([state['id'],claim_signals.VERSION,claim_config])[:24], ('OPENAI_API_KEY',))
+            except (ValueError, OSError):
+                scorer_setup_failed = True
+
         pool = resources.enter_context(ThreadPoolExecutor(max_workers=MAX_CONCURRENT_TASKS))
 
         def captured(identity, prompt):
@@ -124,11 +139,14 @@ def collect_and_score(project, state, inputs, node, save):
                                 str(database), str(captures), project, state['id'], identity],
                                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 save(workspaceRevision=state.get('workspaceRevision', 0) + 1)
-            if scorer is None or prompt['group'] != 'Comparison':
-                return
             # Score the frozen capture. apply_suggestions checks for edits before saving.
             capture = read(captures / (identity + '.json'))
             answer = {**prompt, 'id': state['id'] + ':' + identity, 'text': capture['answer'], 'status': 'Captured'}
+            if claims:
+                ctx = claim_signals.context_for(inputs['workspace']['projects'][0], answer, capture.get('citations',[]))
+                futures.append(pool.submit(score_answer, {'answerId':answer['id'],'context':ctx}, True))
+            if scorer is None or prompt['group'] != 'Comparison':
+                return
             try:
                 job = scoring_job(config, inputs['workspace']['projects'][0], prompt, answer)
             except ValueError:
@@ -142,6 +160,9 @@ def collect_and_score(project, state, inputs, node, save):
     receipt = read(captures / 'manifest.json') or {}
     held = sum(status == 'Hold' for status, _ in results)
     progress = {'summary': receipt.get('summary', {})}
+    if claims:
+        progress.update(claimRequests=claims.state['requestsUsed'],claimCap=config['maxClaimRequests'])
+    progress['heldScores'] = held
     if scorer:
         progress.update(scoringRequests=scorer.state['requestsUsed'], scoringCap=config['maxRequests'], heldScores=held)
     if incomplete or scorer_setup_failed or invalid_jobs or any(skipped or status not in ('Scored', 'Hold') for status, skipped in results):

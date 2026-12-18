@@ -12,6 +12,7 @@ import threading
 import urllib.error
 import urllib.request
 
+import claim_signals
 from brightdata import atomic_json, output_lock, MAX_CONCURRENT_TASKS
 from run import digest, env_file, now
 from head_to_head import VERSION, JEV_MODEL, context_for, decision_request, parse_decisions, writer_payload, parse_writer, checked_score
@@ -52,6 +53,16 @@ def apply_suggestions(path, project_id, artifacts):
             prompt = prompts.get(answer['promptId']) if answer else None
             if not answer or not prompt:
                 skipped += 1
+                continue
+            if artifact.get('kind') == 'claimSignals':
+                urls = [url.strip() for field in ('ownedCitations','thirdPartyCitations')
+                        for url in answer.get(field,'').splitlines() if url.strip()]
+                if digest(claim_signals.context_for(project,answer,urls)) != artifact['contextHash']:
+                    skipped += 1
+                    continue
+                if answer.get('claimSignals') != artifact['score']:
+                    answer['claimSignals'] = artifact['score']
+                    applied += 1
                 continue
             try:
                 context = context_for(project, prompt, answer, artifact['pair'])
@@ -99,9 +110,9 @@ def post(url, payload, key):
 
 
 class Scorer:
-    def __init__(self, output, config, env, run_id):
+    def __init__(self, output, config, env, run_id, required_keys=('TYPESAFE_API_KEY', 'OPENAI_API_KEY')):
         self.output, self.config, self.run_id = output, config, run_id
-        self.keys = {name: env.get(name, '').strip() for name in ('TYPESAFE_API_KEY', 'OPENAI_API_KEY')}
+        self.keys = {name: env.get(name, '').strip() for name in required_keys}
         for name, key in self.keys.items():
             if not key or not key.isascii() or any(c.isspace() or not c.isprintable() for c in key):
                 raise ValueError('Missing or invalid ' + name)
