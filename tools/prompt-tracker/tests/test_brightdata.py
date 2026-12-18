@@ -119,7 +119,7 @@ class CollectionTests(unittest.TestCase):
 
     def test_poll_and_download_transient_failures_never_resubmit(self):
         r = self.runner()
-        responses = iter([{'snapshot_id': 's'}, bd.HTTPFailure(429, '0'), {'status': 'running'},
+        responses = iter([{'snapshot_id': 's'}, bd.HTTPFailure(429, '0'), {'status': 'starting'}, {'status': 'running'},
                           {'status': 'ready'}, {'status': 'building'}, TimeoutError(),
                           [{'answer_text': 'Recovered snapshot'}]])
         methods = []

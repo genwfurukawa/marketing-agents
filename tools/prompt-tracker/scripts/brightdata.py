@@ -30,7 +30,7 @@ SURFACES = {
 }
 KEYS = {'BrightData': 'BRIGHTDATA_API_KEY', 'OpenAI': 'OPENAI_API_KEY',
         'Google': 'GEMINI_API_KEY', 'Perplexity': 'PERPLEXITY_API_KEY'}
-WAITING = {'building', 'running', 'pending', 'collecting', 'scheduled'}
+WAITING = {'starting', 'building', 'running', 'pending', 'collecting', 'scheduled'}
 TERMINAL = {'Captured', 'Error', 'SubmissionUnknown'}
 PROVIDER_ERRORS = (
     'Something went wrong while generating the response',
