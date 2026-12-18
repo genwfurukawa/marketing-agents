@@ -15,7 +15,8 @@ export function ComparisonSummary({answers,prompts}:{answers:Item[];prompts:Item
 }
 
 export function ComparisonReview({answer,prompt,project,onSave}:{answer:Item;prompt:Item;project:Item;onSave:(answer:Item)=>Promise<boolean>}) {
- const [outcome,setOutcome]=useState(answer.h2hOutcome||''),[competitor,setCompetitor]=useState(answer.h2hCompetitor||project.competitors[0]||'');
+ const target=answer.h2hCompetitor||answer.competitor||prompt.competitor||answer.scoringSuggestion?.competitor;
+ const [outcome,setOutcome]=useState(answer.h2hOutcome||''),[competitor,setCompetitor]=useState(project.competitors.includes(target)?target:'');
  const [valid,setValid]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const suggestion=answer.scoringSuggestion;
  useEffect(()=>{let active=true;setValid(false);currentSuggestion(answer,prompt,project).then(value=>{if(active)setValid(value);}).catch(()=>{});return()=>{active=false;};},[answer,prompt,project]);
@@ -34,7 +35,7 @@ export function ComparisonReview({answer,prompt,project,onSave}:{answer:Item;pro
    <small>Scored {new Date(suggestion.scoredAt).toLocaleString()} · Jev: {suggestion.models.jev} · OpenAI: {suggestion.models.openaiReturned}</small>
    <p><button className='button primary' disabled={busy} onClick={useSuggestion}>Use suggested labels</button></p></>:<p>Suggestion is stale or unverified. Rescore this answer before applying it.</p>}</>}
   <form className='inventory-form' onSubmit={async event=>{event.preventDefault();await persist({...answer,h2hOutcome:outcome||undefined,h2hCompetitor:outcome?competitor:undefined,h2hEvidence:undefined,h2hSubjectAssessment:undefined,h2hCompetitorAssessment:undefined,assessmentReviewed:false});}}>
-   <label>Competitor<select aria-label='Head-to-head competitor' value={competitor} onChange={e=>setCompetitor(e.target.value)}>{project.competitors.map((name:string)=><option key={name}>{name}</option>)}</select></label>
+   <label>Competitor<select aria-label='Head-to-head competitor' value={competitor} onChange={e=>setCompetitor(e.target.value)}><option value="">Select competitor</option>{project.competitors.map((name:string)=><option key={name}>{name}</option>)}</select></label>
    <label>Outcome<select aria-label='Head-to-head outcome' value={outcome} onChange={e=>setOutcome(e.target.value)}><option value=''>Unscored</option>{H2H_OUTCOMES.map(value=><option key={value} value={value}>{label(value)}</option>)}</select></label>
    <button className='button ghost' disabled={busy||(!competitor&&!!outcome)}>Save comparison labels</button>
   </form>{error&&<p role='alert'>{error}</p>}

@@ -61,7 +61,7 @@ export default function LocalRuns({project, onReview}: {project: string; onRevie
     </div>
     <div className="toolbar">
       <button className="button primary" disabled={loading || working || running}
-        onClick={() => update(interrupted ? 'resume' : 'start')}>{interrupted ? 'Resume run' : 'Run now'}</button>
+        onClick={() => update(interrupted ? 'resume' : 'start')}>{running ? 'Running…' : interrupted ? 'Resume run' : 'Run now'}</button>
       {interrupted && <button className="button ghost" disabled={working} onClick={() => update('close')}>Close run</button>}
       {(run?.status === 'Ready to review' || interrupted) &&
         <button className="button ghost" onClick={() => onReview(run.id).catch(error => setFailure(error.message))}>Review results</button>}

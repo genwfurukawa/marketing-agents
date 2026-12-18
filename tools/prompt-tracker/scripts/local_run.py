@@ -51,10 +51,16 @@ def status(project):
         return {**state, 'status': 'Needs review', 'message': 'This run stopped. Resume after the active run finishes.'}
 
 
+class MissingProviderSetup(ValueError):
+    pass
+
+
 def start(project):
     workspace = read_workspace(DATA / 'workspace.sqlite')
     config = read(DATA / 'providers.json')
-    if not config or not config.get('providers') or any(route['provider'] != 'BrightData' for route in config['providers']):
+    if config is None:
+        raise MissingProviderSetup
+    if not config.get('providers') or any(route['provider'] != 'BrightData' for route in config['providers']):
         raise ValueError('Set up Bright Data collection for this dashboard first.')
     if type(config.get('maxRequests')) is not int or config['maxRequests'] < 1:
         raise ValueError('Set a positive collection request limit before starting.')
@@ -149,6 +155,9 @@ def main(argv=None):
                 return
             try:
                 state = {**prior, 'status': 'Running', 'message': PHASES[prior['phase']]} if pending else start(args.project)
+            except MissingProviderSetup:
+                emit({'error': 'Set up .data/providers.json before starting a run. See Run from the dashboard in the Prompt Tracker README.', 'code': 400})
+                return
             except FileNotFoundError:
                 emit({'error': 'Save the client project and prompts before running.', 'code': 400})
                 return
